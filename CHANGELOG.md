@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.1.2 (unreleased)
+## 1.1.2
 
 Error handling and robustness. Results for valid input are unchanged; runs that previously finished silently with missing or incomplete results now stop with an error.
+
+`setup.sh` now runs non-interactively by default, supports optional command-line arguments to customise its behaviour, and writes logs to `log/`
 
 ### Upgrade notes
 - A run succeeded only if the exit code is 0 and `log/<study name>.summary.tsv` says `status ok`. Failed runs exit with 1, 2 or 3 instead of 0; wrappers that relied on exit code 0 should check both.
