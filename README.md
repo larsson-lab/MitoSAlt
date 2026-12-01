@@ -35,7 +35,20 @@ Clone this repository and run:
 ./setup.sh
 ```
 
-The script downloads and compiles various programs used by MitoSAlt along with human/mouse nuclear and mitochondrial genome (indexed for HISAT2 and LAST aligners). Before installing each program the script asks permission from the end user to skip softwares already installed in the system. However it is recommended to run the `setup.sh` script in its basic mode for smooth functioning of MitoSAlt (expected time taken is 120 minutes in a system with Intel(R) Xeon(R) 2.70GHz, 16 cores). The `setup.sh` script also creates the directories to store the results for each run of MitoSAlt.
+The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The bundled prebuilt tools require Linux x86-64.
+
+```bash
+./setup.sh --dry-run                 # inspect the plan without installing
+./setup.sh --threads 8 --species human
+./setup.sh --species mouse
+./setup.sh --species none            # tools and R packages only
+./setup.sh --skip HINDEX --skip MINDEX
+THREADS=4 ./setup.sh
+./setup.sh --interactive             # Enter accepts each displayed default
+./setup.sh --help
+```
+
+Individual installation steps can be disabled with environment variables (e.g. `HISAT=no`) or `--skip STEP`. Skipped prerequisites must already be installed in the expected locations. The setup thread count does not change the runtime configuration files. Setup logs are appended to `setup.log`.
 
 If the system GCC compiler version is older than 4.7 then there might be issues compiling samtools and last. Please upgrade your GCC to a newer version. For example in CentOS 6, a workaround can be running the following commands
 

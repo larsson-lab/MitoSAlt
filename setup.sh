@@ -1,18 +1,87 @@
 #!/bin/bash
-
-#EXIT IF INSTALLATION HAS WARNING OR ERROR
-set -e
-set -u
-set -o pipefail
-
-#OUTPUT TO LOG
-exec >  >(tee -ia setup.log)
-exec 2> >(tee -ia setup.log >&2)
-
-#VARIABLES
-TMPFILE=`mktemp`
-PWD=`pwd`
-now=`date`
+# MitoSAlt installer: non-interactive by default.
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+ROOT=$(pwd -P)
+THREADS=${THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}
+STEPS="HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB"
+for step in $STEPS; do
+  if [[ -z ${!step:-} ]]; then printf -v "$step" '%s' yes; fi
+done
+FOLDER=${FOLDER:-no}
+interactive=no
+dry_run=no
+usage() {
+  cat <<'EOF'
+Usage: ./setup.sh [--threads N] [--species human|mouse|both|none]
+                  [--skip STEP] [--interactive] [--dry-run] [--help]
+Defaults: all tools, both genomes and indexes, both R packages;
+          CPU count for threads; preserve existing results.
+Environment overrides: THREADS and any step below (yes/no).
+Steps: HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC
+       HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB
+FOLDER=no is retained for compatibility; FOLDER=yes is rejected
+because deleting analysis results is unsafe. Clean manually if needed.
+Existing tool directories are reused; remove individual tools manually
+if they must be rebuilt. Genome/index steps run when selected.
+EOF
+}
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --help|-h) usage; exit 0 ;;
+    --threads) [[ $# -ge 2 ]] || die 'Missing thread count'; THREADS=$2; shift ;;
+    --species)
+      [[ $# -ge 2 ]] || die 'Missing species'; shift
+      case $1 in
+        human) HUMAN=yes; HINDEX=yes; MOUSE=no; MINDEX=no ;;
+        mouse) HUMAN=no; HINDEX=no; MOUSE=yes; MINDEX=yes ;;
+        both) HUMAN=yes; HINDEX=yes; MOUSE=yes; MINDEX=yes ;;
+        none) HUMAN=no; HINDEX=no; MOUSE=no; MINDEX=no ;;
+        *) die "Unknown species: $1" ;;
+      esac ;;
+    --skip)
+      [[ $# -ge 2 ]] || die 'Missing step'; shift
+      [[ $1 =~ ^[A-Z]+$ ]] || die "Unknown step: $1"
+      case " $STEPS " in *" $1 "*) printf -v "$1" '%s' no ;; *) die "Unknown step: $1" ;; esac ;;
+    --interactive) interactive=yes ;;
+    --dry-run) dry_run=yes ;;
+    *) die "Unknown option: $1" ;;
+  esac
+  shift
+done
+if [[ $interactive == yes ]]; then
+  for step in $STEPS THREADS; do
+    answer=''
+    read -r -p "$step [${!step}]: " answer || true
+    if [[ -n $answer ]]; then printf -v "$step" '%s' "$answer"; fi
+  done
+fi
+[[ $THREADS =~ ^[1-9][0-9]*$ ]] || die 'THREADS must be a positive integer'
+[[ $FOLDER == no ]] || die 'Automatic removal of existing results is disabled'
+for step in $STEPS; do
+  case ${!step} in yes|no) ;; *) die "$step must be yes or no" ;; esac
+done
+printf 'Installation plan (threads=%s):\n' "$THREADS"
+for step in $STEPS; do printf '  %s=%s\n' "$step" "${!step}"; done
+[[ $dry_run == no ]] || exit 0
+if [[ $HISAT == yes || $SAMBAMBA == yes || $UCSC == yes ]]; then
+  [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || die 'Selected prebuilt tools require Linux x86_64; use a compatible Linux environment or skip and supply them manually.'
+fi
+mkdir -p bam bin bw genome indel log plot tab
+exec > >(tee -a setup.log) 2> >(tee -a setup.log >&2)
+WORK=$(mktemp -d)
+trap 'rm -rf -- "$WORK"' EXIT
+TMPFILE=$WORK/download
+now=$(date)
+# Reuse existing tool directories rather than nesting or overwriting them.
+for pair in HISAT:hisat2 BEDTOOLS:bedtools2 BBMAP:bbmap LAST:last SAMTOOL:samtools; do
+  step=${pair%%:*}; target=${pair#*:}
+  if [[ ${!step} == yes && -e bin/$target ]]; then
+    printf 'Reusing bin/%s (remove manually to reinstall)\n' "$target"
+    printf -v "$step" '%s' no
+  fi
+done
 
 #SOFTWARES
 HISAT2_URL=ftp://ftp.ccb.jhu.edu/pub/infphilo/hisat2/downloads/hisat2-2.1.0-Linux_x86_64.zip
@@ -56,182 +125,95 @@ M38_V=mm10.fasta
 MTM_V=mouse_mt.fasta
 M38S_V=mm10.size
 
-#ASK USER OPINION
-echo -e "\x1b[30;43m Do you want basic installation (all tools and genomes installed by default)? (yes/no, no will take you to advanced installation): \x1b[m"
-read BASIC;
-
-if [ "$BASIC" == "no" ]; then
-  echo -e "\n\n\x1b[30;43m Starting advanced installation, answer yes or no to the following queries below: \x1b[m"
-  echo -e "\x1b[97;41m Erase existing files and create fresh (backup data from tab/indel folders)? (yes/no): \x1b[m"
-  read FOLDER;
-
-  echo -e "\x1b[97;41m Download and compile hisat2? (yes/no): \x1b[m"
-  read HISAT;
-
-  echo -e "\x1b[97;41m Download and compile bedtools2? (yes/no): \x1b[m"
-  read BEDTOOLS;
-
-  echo -e "\x1b[97;41m Download and compile bbmap? (yes/no): \x1b[m"
-  read BBMAP;
-
-  echo -e "\x1b[97;41m Download and compile last? (yes/no): \x1b[m"
-  read LAST;
-
-  echo -e "\x1b[97;41m Download and compile samtools? (yes/no): \x1b[m"
-  read SAMTOOL;
-
-  echo -e "\x1b[97;41m Download and compile sambamba? (yes/no): \x1b[m"
-  read SAMBAMBA;
-
-  echo -e "\x1b[97;41m Get UCSC utilities? (yes/no): \x1b[m"
-  read UCSC;
-
-  echo -e "\x1b[97;41m Download human genome and extract Mt sequence? (yes/no): \x1b[m"
-  read HUMAN;
-
-  echo -e "\x1b[97;41m Build human indexes? (yes/no): \x1b[m"
-  read HINDEX;
-
-  echo -e "\x1b[97;41m Download mouse genome and extract Mt sequence? (yes/no): \x1b[m"
-  read MOUSE;
-
-  echo -e "\x1b[97;41m Build mouse indexes? (yes/no): \x1b[m"
-  read MINDEX
-
-  echo -e "\x1b[97;41m Install R package Plotrix? (yes/no): \x1b[m"
-  read PLOTRIX;
-
-  echo -e "\x1b[97;41m Install R package RColorBrewer? (yes/no): \x1b[m"
-  read RCB;
-
-  echo -e "\x1b[97;41m Number of threads to use for building hisat index (your system info is given below): \x1b[m"
-  lscpu | grep -E '^Thread|^Core|^Socket|^CPU\('
-  read THREADS;
-fi
-
-if [ "$BASIC" == "yes" ]; then
-  FOLDER=yes
-  HISAT=yes
-  BEDTOOLS=yes
-  BBMAP=yes
-  LAST=yes
-  SAMTOOL=yes
-  SAMBAMBA=yes
-  UCSC=yes
-  HUMAN=yes
-  HINDEX=yes
-  MOUSE=yes
-  MINDEX=yes
-  PLOTRIX=yes
-  RCB=yes
-  echo -e "\x1b[97;41m Number of threads to use for building hisat index (your system info is given below): \x1b[m"
-  lscpu | grep -E '^Thread|^Core|^Socket|^CPU\('
-  read THREADS;
-fi
-
-echo -e "\n\n\x1b[30;43m $now: Ok! based on your selection it may take upto two hours to complete all the download and compiling!\x1b[m"
-#CLEAN DATA
-if [ "$FOLDER" == "yes" ]; then
-  echo -e "bam\nbin\nbw\ngenome\nindel\nlog\nplot\ntab" > tmp.list
-  while read -r dir; do
-    if [[ -d $dir ]]; then
-      rm -r $dir
-      mkdir $dir
-    else
-      mkdir $dir
-    fi  
-  done < tmp.list
-  rm tmp.list
-fi
 
 #DOWNLOAD AND CONFIGURE SOFTWARES REQUIRED
 echo -e "\x1b[97;41m $now:Installing Hisat2: \x1b[m"
 if [ "$HISAT" == "yes" ]; then
-wget -O $TMPFILE $HISAT2_URL
-unzip -d $PWD $TMPFILE
-rm $TMPFILE
-mv $HISAT2_V bin/hisat2
+wget -O "$TMPFILE" "$HISAT2_URL"
+unzip -d "$ROOT" "$TMPFILE"
+rm "$TMPFILE"
+mv "$HISAT2_V" bin/hisat2
 fi
 
 echo -e "\x1b[97;41m $now:Installing Bedtools: \x1b[m"
 if [ "$BEDTOOLS" == "yes" ]; then
-wget -O $TMPFILE $BEDTOOLS2_URL
-tar xfvz $TMPFILE -C $PWD
-rm $TMPFILE
-make -C $BEDTOOLS2_V/
-mv $BEDTOOLS2_V bin/bedtools2
+wget -O "$TMPFILE" "$BEDTOOLS2_URL"
+tar xfvz "$TMPFILE" -C "$ROOT"
+rm "$TMPFILE"
+make -j "$THREADS" -C "$BEDTOOLS2_V"/
+mv "$BEDTOOLS2_V" bin/bedtools2
 fi
 
 echo -e "\x1b[97;41m $now:Installing BBMap: \x1b[m"
 if [ "$BBMAP" == "yes" ]; then
-wget -O $TMPFILE $BBMAP_URL
-tar xfvz $TMPFILE -C $PWD/bin/
-rm $TMPFILE
+wget -O "$TMPFILE" "$BBMAP_URL"
+tar xfvz "$TMPFILE" -C "$ROOT/bin/"
+rm "$TMPFILE"
 fi
 
 
 echo -e "\x1b[97;41m $now:Installing LAST: \x1b[m"
 if [ "$LAST" == "yes" ]; then
-    mkdir -p $PWD/third_party/last
-    wget -O $TMPFILE $LAST_URL
-    tar xvzf $TMPFILE -C $PWD/third_party/last
-    rm $TMPFILE
-    make -C $PWD/third_party/last/$LAST_V/src/
-    mv $PWD/third_party/last/$LAST_V bin/last
+    mkdir -p "$ROOT/third_party/last"
+    wget -O "$TMPFILE" "$LAST_URL"
+    tar xvzf "$TMPFILE" -C "$ROOT/third_party/last"
+    rm "$TMPFILE"
+    make -j "$THREADS" -C "$ROOT/third_party/last/$LAST_V"
+    mv "$ROOT/third_party/last/$LAST_V" bin/last
 fi
 
 echo -e "\x1b[97;41m $now:Installing Samtools: \x1b[m"
 if [ "$SAMTOOL" == "yes" ]; then
-wget -O $TMPFILE $SAMTOOLS_URL
-tar xfvj $TMPFILE -C $PWD/
-rm $TMPFILE
-cd $SAMTOOLS_V
+wget -O "$TMPFILE" "$SAMTOOLS_URL"
+tar xfvj "$TMPFILE" -C "$ROOT"/
+rm "$TMPFILE"
+cd "$SAMTOOLS_V"
 ./configure
-make
+make -j "$THREADS"
 cd ..
-mv $SAMTOOLS_V bin/samtools
+mv "$SAMTOOLS_V" bin/samtools
 fi
 
 echo -e "\x1b[97;41m $now:Installing Sambamba: \x1b[m"
 if [ "$SAMBAMBA" == "yes" ]; then
-wget -O $TMPFILE $SAMBAMBA_URL
-gunzip -c $TMPFILE > bin/$SAMBAMBA_V
+wget -O "$TMPFILE" "$SAMBAMBA_URL"
+gunzip -c "$TMPFILE" > bin/$SAMBAMBA_V
 chmod 755 bin/$SAMBAMBA_V
-rm $TMPFILE
+rm "$TMPFILE"
 fi
 
 #GET UCSC UTILITIES
 echo -e "\x1b[97;41m $now:Installing UCSC: \x1b[m"
 if [ "$UCSC" == "yes" ]; then
-wget -O $TMPFILE $BG2BW_URL
-mv $TMPFILE bin/$BG2BW_V
+wget -O "$TMPFILE" "$BG2BW_URL"
+mv "$TMPFILE" bin/$BG2BW_V
 chmod 755 bin/$BG2BW_V
 
-wget -O $TMPFILE $FASR_URL
-mv $TMPFILE bin/$FASR_V
+wget -O "$TMPFILE" "$FASR_URL"
+mv "$TMPFILE" bin/$FASR_V
 chmod 755 bin/$FASR_V
 
-wget -O $TMPFILE $FASZ_URL
-mv $TMPFILE bin/$FASZ_V
+wget -O "$TMPFILE" "$FASZ_URL"
+mv "$TMPFILE" bin/$FASZ_V
 chmod 755 bin/$FASZ_V
 fi
 
 #DOWNLOAD HUMAN GENOME AND EXTRACT MT GENOME
 echo -e "\x1b[97;41m $now:Download and index human genome: \x1b[m"
 if [ "$HUMAN" == "yes" ]; then
-  wget -O $TMPFILE $HG19_URL
-  gunzip -c $TMPFILE > genome/$HG19_V
+  wget -O "$TMPFILE" "$HG19_URL"
+  gunzip -c "$TMPFILE" > genome/$HG19_V
   bin/$FASZ_V -detailed genome/$HG19_V|egrep -v 'GL|MT' > genome/$HG19S_V
-  rm $TMPFILE
+  rm "$TMPFILE"
 
-  echo 'MT' > tmp.txt
-  bin/$FASR_V genome/$HG19_V tmp.txt genome/$MTRCRS_V
-  rm tmp.txt
+  echo 'MT' > "$WORK/records"
+  bin/$FASR_V genome/$HG19_V "$WORK/records" genome/$MTRCRS_V
+  rm "$WORK/records"
 fi
 
 #BUILD HUMAN INDEXES
 if [ "$HINDEX" == "yes" ]; then
-  bin/hisat2/hisat2-build -p $THREADS genome/$HG19_V genome/hg19_g1k
+  bin/hisat2/hisat2-build -p "$THREADS" genome/$HG19_V genome/hg19_g1k
   bin/last/bin/lastdb -uNEAR  genome/human_mt_rCRS genome/$MTRCRS_V
   bin/samtools/samtools faidx genome/$HG19_V
   bin/samtools/samtools faidx genome/$MTRCRS_V
@@ -240,19 +222,19 @@ fi
 #DOWNLOAD MOUSE GENOME AND EXTRACT MT GENOME
 echo -e "\x1b[97;41m $now:Download and index mouse genome: \x1b[m"
 if [ "$MOUSE" == "yes" ]; then
-  wget -O $TMPFILE $M38_URL
-  gunzip -c $TMPFILE > genome/$M38_V
+  wget -O "$TMPFILE" "$M38_URL"
+  gunzip -c "$TMPFILE" > genome/$M38_V
   bin/$FASZ_V -detailed genome/$M38_V|fgrep NC|fgrep -v 'NC_005089.1' > genome/$M38S_V
-  rm $TMPFILE
+  rm "$TMPFILE"
 
-  echo 'NC_005089.1' > tmp.txt
-  bin/$FASR_V genome/$M38_V tmp.txt genome/$MTM_V
-  rm tmp.txt
+  echo 'NC_005089.1' > "$WORK/records"
+  bin/$FASR_V genome/$M38_V "$WORK/records" genome/$MTM_V
+  rm "$WORK/records"
 fi
 
 #BUILD MOUSE INDEXES
 if [ "$MINDEX" == "yes" ]; then
-  bin/hisat2/hisat2-build -p $THREADS genome/$M38_V genome/mm10
+  bin/hisat2/hisat2-build -p "$THREADS" genome/$M38_V genome/mm10
   bin/last/bin/lastdb -uNEAR  genome/mouse_mt genome/$MTM_V
   bin/samtools/samtools faidx genome/$M38_V
   bin/samtools/samtools faidx genome/$MTM_V
@@ -261,16 +243,14 @@ fi
 #INSTALL PLOTRIX
 echo -e "\x1b[97;41m $now:Install R packages: \x1b[m"
 if [ "$PLOTRIX" == "yes" ]; then
-  wget $PLOTRIX_URL
-  R CMD INSTALL -l bin $PLOTRIX_V
-  rm $PLOTRIX_V
+  wget -O "$WORK/$PLOTRIX_V" "$PLOTRIX_URL"
+  R CMD INSTALL -l bin "$WORK/$PLOTRIX_V"
 fi
 
 #INSTALL RCOLORBREWER
 if [ "$RCB" == "yes" ]; then
-  wget $RCB_URL
-  R CMD INSTALL -l bin $RCB_V
-  rm $RCB_V
+  wget -O "$WORK/$RCB_V" "$RCB_URL"
+  R CMD INSTALL -l bin "$WORK/$RCB_V"
 fi
 
 echo -e "\n\n\x1b[30;43m $now: Setup finished!\x1b[m"
