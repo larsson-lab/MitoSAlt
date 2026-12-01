@@ -27,6 +27,7 @@ if they must be rebuilt. Genome/index steps run when selected.
 EOF
 }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+log() { printf '[%s]\x1b[97;41m %s\x1b[m\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$*"; }
 while [[ $# -gt 0 ]]; do
   case $1 in
     --help|-h) usage; exit 0 ;;
@@ -69,7 +70,7 @@ if [[ $HISAT == yes || $SAMBAMBA == yes || $UCSC == yes ]]; then
   [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || die 'Selected prebuilt tools require Linux x86_64; use a compatible Linux environment or skip and supply them manually.'
 fi
 mkdir -p bam bin bw genome indel log plot tab
-exec > >(tee -a setup.log) 2> >(tee -a setup.log >&2)
+exec > >(tee -a log/setup.log) 2> >(tee -a log/setup.log >&2)
 WORK=$(mktemp -d)
 trap 'rm -rf -- "$WORK"' EXIT
 TMPFILE=$WORK/download
@@ -127,7 +128,8 @@ M38S_V=mm10.size
 
 
 #DOWNLOAD AND CONFIGURE SOFTWARES REQUIRED
-echo -e "\x1b[97;41m $now:Installing Hisat2: \x1b[m"
+
+log "Installing Hisat2"
 if [ "$HISAT" == "yes" ]; then
 wget -O "$TMPFILE" "$HISAT2_URL"
 unzip -d "$ROOT" "$TMPFILE"
@@ -135,7 +137,7 @@ rm "$TMPFILE"
 mv "$HISAT2_V" bin/hisat2
 fi
 
-echo -e "\x1b[97;41m $now:Installing Bedtools: \x1b[m"
+log "Installing Bedtools"
 if [ "$BEDTOOLS" == "yes" ]; then
 wget -O "$TMPFILE" "$BEDTOOLS2_URL"
 tar xfvz "$TMPFILE" -C "$ROOT"
@@ -144,7 +146,7 @@ make -j "$THREADS" -C "$BEDTOOLS2_V"/
 mv "$BEDTOOLS2_V" bin/bedtools2
 fi
 
-echo -e "\x1b[97;41m $now:Installing BBMap: \x1b[m"
+log "Installing BBMap"
 if [ "$BBMAP" == "yes" ]; then
 wget -O "$TMPFILE" "$BBMAP_URL"
 tar xfvz "$TMPFILE" -C "$ROOT/bin/"
@@ -152,7 +154,7 @@ rm "$TMPFILE"
 fi
 
 
-echo -e "\x1b[97;41m $now:Installing LAST: \x1b[m"
+log "Installing LAST"
 if [ "$LAST" == "yes" ]; then
     mkdir -p "$ROOT/third_party/last"
     wget -O "$TMPFILE" "$LAST_URL"
@@ -162,7 +164,7 @@ if [ "$LAST" == "yes" ]; then
     mv "$ROOT/third_party/last/$LAST_V" bin/last
 fi
 
-echo -e "\x1b[97;41m $now:Installing Samtools: \x1b[m"
+log "Installing Samtools"
 if [ "$SAMTOOL" == "yes" ]; then
 wget -O "$TMPFILE" "$SAMTOOLS_URL"
 tar xfvj "$TMPFILE" -C "$ROOT"/
@@ -174,7 +176,7 @@ cd ..
 mv "$SAMTOOLS_V" bin/samtools
 fi
 
-echo -e "\x1b[97;41m $now:Installing Sambamba: \x1b[m"
+log "Installing Sambamba"
 if [ "$SAMBAMBA" == "yes" ]; then
 wget -O "$TMPFILE" "$SAMBAMBA_URL"
 gunzip -c "$TMPFILE" > bin/$SAMBAMBA_V
@@ -183,7 +185,7 @@ rm "$TMPFILE"
 fi
 
 #GET UCSC UTILITIES
-echo -e "\x1b[97;41m $now:Installing UCSC: \x1b[m"
+log "Installing UCSC"
 if [ "$UCSC" == "yes" ]; then
 wget -O "$TMPFILE" "$BG2BW_URL"
 mv "$TMPFILE" bin/$BG2BW_V
@@ -199,7 +201,7 @@ chmod 755 bin/$FASZ_V
 fi
 
 #DOWNLOAD HUMAN GENOME AND EXTRACT MT GENOME
-echo -e "\x1b[97;41m $now:Download and index human genome: \x1b[m"
+log "Download and index human genome"
 if [ "$HUMAN" == "yes" ]; then
   wget -O "$TMPFILE" "$HG19_URL"
   gunzip -c "$TMPFILE" > genome/$HG19_V
@@ -220,7 +222,7 @@ if [ "$HINDEX" == "yes" ]; then
 fi
 
 #DOWNLOAD MOUSE GENOME AND EXTRACT MT GENOME
-echo -e "\x1b[97;41m $now:Download and index mouse genome: \x1b[m"
+log "Download and index mouse genome"
 if [ "$MOUSE" == "yes" ]; then
   wget -O "$TMPFILE" "$M38_URL"
   gunzip -c "$TMPFILE" > genome/$M38_V
@@ -241,7 +243,7 @@ if [ "$MINDEX" == "yes" ]; then
 fi
 
 #INSTALL PLOTRIX
-echo -e "\x1b[97;41m $now:Install R packages: \x1b[m"
+log "Install R packages"
 if [ "$PLOTRIX" == "yes" ]; then
   wget -O "$WORK/$PLOTRIX_V" "$PLOTRIX_URL"
   R CMD INSTALL -l bin "$WORK/$PLOTRIX_V"
@@ -253,4 +255,4 @@ if [ "$RCB" == "yes" ]; then
   R CMD INSTALL -l bin "$WORK/$RCB_V"
 fi
 
-echo -e "\n\n\x1b[30;43m $now: Setup finished!\x1b[m"
+log "Setup finished!"
