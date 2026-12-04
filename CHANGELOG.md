@@ -21,6 +21,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - Optional configuration key `javamem` (GB, default 100) for the BBMap `reformat` Java heap in enriched mode, previously fixed at 100 GB; same key as the nf-core/raredisease patch.
 - `--version` option.
 - Optional delplot.R arguments for the plot and TSV output directories.
+- Tests in `t/`, run with `prove t/`; see `t/README.md`.
 
 ### Changed
 - One log per run, `log/<study name>.log`, also shown on the terminal. It starts with the version, command, host and working directory and holds the messages of the run and the output of every tool, including HISAT2 and BBMap, which previously wrote only to the file. Perl warnings are marked `WARNING:`; R warnings are printed as they occur.
