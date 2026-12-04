@@ -1,0 +1,16 @@
+# Injected events (type, start, end, pct) and the event MitoSAlt calls for them (call, call_start, call_end).
+# rCRS coordinates, 1-based, inclusive. del: start..end removed, start > end wraps through position 1.
+# dup: start..end repeated in tandem. pct: percentage of molecules carrying the event.
+scenario	type	start	end	pct	call	call_start	call_end
+neg	none	.	.	.	.	.	.
+single	del	8483	13459	20	del	8470	13446
+multi	del	7000	9000	15	del	7000	9000
+multi	del	10200	14800	12	del	10199	14799
+multi	del	5900	11300	10	del	5899	11299
+multi	del	12000	15500	8	del	12000	15500
+multi	del	3300	4300	8	del	3300	4300
+close50	del	3200	3249	20	del	3200	3249
+close120	del	3200	3319	20	del	3200	3319
+wrap	del	16400	150	20	dup	151	16399
+dup	dup	2000	3000	15	dup	1999	2999
+big	del	5800	16000	15	del	5800	16000
