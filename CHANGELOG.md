@@ -10,7 +10,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - A run succeeded only if the exit code is 0 and `log/<study name>.summary.tsv` says `status ok`. Failed runs exit with 1, 2 or 3 instead of 0; wrappers that relied on exit code 0 should check both.
 - Runs can now stop where they previously continued: non-numeric configuration values, missing tools or reference files, a `refchr` that is not in the reference indexes, a failed command, write or read, no reads or alignments after a step, missing copy number coverage, or inconsistent intermediate files.
 - `log/<study name>.log` is overwritten by each run instead of appended to; back it up before re-running with the same study name.
-- The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` remain as links to them.
+- The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` are removed.
 - The version is read from the `VERSION` file.
 
 ### Added
