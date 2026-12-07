@@ -12,6 +12,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - `log/<study name>.log` is overwritten by each run instead of appended to; back it up before re-running with the same study name.
 - The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` are removed.
 - The version is read from the `VERSION` file.
+- The `.tsv` `sample` column holds the sample name without `indel/`.
 
 ### Added
 - Exit codes: 0 success, 1 invalid input or configuration, 2 a pipeline step failed, 3 no MT reads or alignments left after a step (an input or reference problem, not a negative result).

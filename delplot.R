@@ -206,7 +206,7 @@ if(file.info(clsfile)$size>0){
     res <- read.delim(clsfile, header=FALSE,stringsAsFactors=F)
     colnames(res)<-c("cluster","read","del.start","del.end","lfstart","lfend","nread","tread","perc")
     res<-res[!is.na(res$cluster),]
-    res$sample <- gsub(".cluster","",clsfile)
+    res$sample <- filename
     res$del.start.median <- apply(res,1,function(x){median(as.numeric(unlist(strsplit(as.character(x[3]),","))))})
     res$del.end.median <- apply(res,1,function(x){median(as.numeric(unlist(strsplit(as.character(x[4]),","))))})
     res$del.start.min <- apply(res,1,function(x){min(as.numeric(unlist(strsplit(as.character(x[3]),","))))})

@@ -31,10 +31,7 @@ my ($rc, $log) = run_mitosalt($dir, 'MitoSAlt.pl', $config, $fq, $fq, 'single');
 is $rc, 0, 'exit 0' or diag $log;
 
 my $rows = read_tsv("$dir/indel/single.tsv");
-TODO: {
-  local $TODO = 'sample column holds indel/<sample>';
-  is $rows->[0]{sample}, 'single', 'sample column holds the sample name';
-}
+is $rows->[0]{sample}, 'single', 'sample column holds the sample name';
 
 open my $fh, '<', "$dir/indel/single.breakpoint" or die $!;
 my ($bp) = grep { $_->[1] eq 'r999999_1' } map { chomp; [split /\t/] } <$fh>;
