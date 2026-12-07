@@ -34,7 +34,7 @@ KEEP=1 prove -v t/30-full.t
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
 | `22-settings.t` | How `hplimit` and `mismap_threshold` filter; the old name `evalue_threshold` and the retired `sizelimit` are still accepted | bedtools; R packages as above | 5 s |
-| `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, and the header-only TSV of a sample without events | bedtools; R packages as above | 4 s |
+| `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, the header-only TSV of a sample without events, and `delplot.R` arguments in the old order | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
 

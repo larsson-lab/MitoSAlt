@@ -22,7 +22,18 @@ suppressPackageStartupMessages({
 
 #Let's read the parameters and see what you put there!
 args <- commandArgs(trailingOnly = TRUE)
-if(length(args)<11){stop("delplot.R expects at least 11 arguments, got ",length(args),call.=FALSE)}
+usage<-"usage: Rscript delplot.R <msize> <orihs> <orihe> <orils> <orile> <.cluster file> <.breakpoint file> <study name> <hplimit> <MT fasta> <flank> [plot dir] [tsv dir]"
+if(length(args)<11 || length(args)>13){stop("delplot.R expects 11 to 13 arguments, got ",length(args),"\n",usage,call.=FALSE)}
+#ARGUMENTS ARE POSITIONAL, SO A SHIFTED CALL SHOWS UP AS A WRONG TYPE
+num.args<-c(msize=1,orihs=2,orihe=3,orils=4,orile=5,hplimit=9,flank=11)
+not.num<-names(num.args)[is.na(suppressWarnings(as.numeric(args[num.args])))]
+if(length(not.num)){stop("Arguments must be numbers: ",paste0(not.num," (argument ",num.args[not.num],") = '",args[num.args[not.num]],"'",collapse=", "),"\n",usage,call.=FALSE)}
+file.args<-c(cluster=6,breakpoint=7,fasta=10)
+for(a in names(file.args)){
+    f<-args[file.args[a]]
+    if(!file.exists(f)){stop("Input file not found: ",f," (argument ",file.args[a],", ",a,")\n",usage,call.=FALSE)}
+}
+if(!grepl("\\.cluster$",args[6]) || !grepl("\\.breakpoint$",args[7])){stop("Arguments 6 and 7 must be the .cluster and .breakpoint files, got '",args[6],"' and '",args[7],"'\n",usage,call.=FALSE)}
 
 mlength<-as.numeric(args[1])
 ohs<-as.numeric(args[2])
@@ -37,10 +48,6 @@ genome.file<-args[10]
 flank<-as.numeric(args[11])
 plot.dir<-if(length(args)>=12) args[12] else "plot"
 tsv.dir<-if(length(args)>=13) args[13] else "indel"
-
-for(f in c(clsfile,bpfile,genome.file)){
-    if(!file.exists(f)){stop("Input file not found: ",f,call.=FALSE)}
-}
 
 #PARAMETERS TO IDENTIFY FLANKING SEQUENCES
 mt.fa = paste(readDNAStringSet(genome.file))

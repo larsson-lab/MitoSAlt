@@ -5,7 +5,7 @@ use Test::More;
 use File::Path qw(make_path);
 use FindBin;
 use lib "$FindBin::Bin/lib";
-use MitoTest qw($DATA have have_r workdir write_config run_mitosalt read_gz write_gz read_tsv);
+use MitoTest qw($ROOT $DATA have have_r workdir write_config run_mitosalt read_gz write_gz read_tsv);
 
 my @r = qw(Biostrings plotrix RColorBrewer);
 plan skip_all => "needs bedtools and the R packages @r" unless have('bedtools') && have_r(@r);
@@ -51,6 +51,13 @@ open my $fh, '<', "$dir/indel/single.breakpoint" or die $!;
 my ($bp) = grep { $_->[1] eq 'r999999_1' } map { chomp; [split /\t/] } <$fh>;
 ok $bp, 'three-fragment read in .breakpoint';
 is "@{$bp // []}[5, 6]", '50 61', 'fragment lengths are those of the two kept';
+
+# A call in the old argument order (with sizelimit after orile) stops with a clear message
+my $old_call = qq{cd '$dir' && Rscript '$ROOT/delplot.R' 16569 16081 407 5730 5763 10000 }
+             . qq{indel/single.cluster indel/single.breakpoint single 0.01 '$DATA/rCRS.fa' 15 2>&1};
+my $old_out = `$old_call`;
+isnt $?, 0, 'delplot.R old argument order: fails';
+like $old_out, qr/Arguments must be numbers: hplimit \(argument 9\) = 'single'/, 'delplot.R old argument order: message';
 
 # Lines of a file without newlines
 sub read_lines {
