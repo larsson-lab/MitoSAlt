@@ -1,4 +1,4 @@
-# Output columns, on the stored single alignments plus one read split in three
+# Output columns, on the stored single alignments plus one read split in three, and on neg
 use strict;
 use warnings;
 use Test::More;
@@ -33,9 +33,28 @@ is $rc, 0, 'exit 0' or diag $log;
 my $rows = read_tsv("$dir/indel/single.tsv");
 is $rows->[0]{sample}, 'single', 'sample column holds the sample name';
 
+# A sample without events gets a header-only TSV with the same columns
+my $neg = workdir();
+make_path("$neg/tab");
+write_gz("$neg/tab/neg.tab.gz", read_gz("$DATA/alignments/neg.tab.gz"));
+my $neg_config = write_config($neg, nu_mt => 'no', o_mt => 'no', i_del => 'yes');
+($rc, $log) = run_mitosalt($neg, 'MitoSAlt.pl', $neg_config, $fq, $fq, 'neg');
+is $rc, 0, 'no events: exit 0' or diag $log;
+my @neg_lines = read_lines("$neg/indel/neg.tsv");
+is scalar @neg_lines, 1, 'no events: header only';
+is $neg_lines[0], (read_lines("$dir/indel/single.tsv"))[0], 'no events: same columns as with events';
+
 open my $fh, '<', "$dir/indel/single.breakpoint" or die $!;
 my ($bp) = grep { $_->[1] eq 'r999999_1' } map { chomp; [split /\t/] } <$fh>;
 ok $bp, 'three-fragment read in .breakpoint';
 is "@{$bp // []}[5, 6]", '50 61', 'fragment lengths are those of the two kept';
+
+# Lines of a file without newlines
+sub read_lines {
+  my ($file) = @_;
+  open my $in, '<', $file or return;
+  chomp(my @lines = <$in>);
+  return @lines;
+}
 
 done_testing;
