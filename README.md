@@ -115,7 +115,7 @@ The last column tells whether the split read fragments are mapped in inverse ori
 
 clusterid, read names in cluster, breakpoint starts, breakpoint ends, length fragment mapping to start position, length fragment mapping to end position, number of reads supporting breakpoint, number of wildtype reads overlapping breakpoints, estimated heteroplasmy.
 
-The output is passed to a R script `delplot.R` which filters the predicted deletions/duplications based on their estimated heteroplasmy (ratio of mutated vs WT reads at a given breakpoint) and the final filtered data in tabular format (`indel` directory, `.tsv` suffix) along with a circular plot of the predicted deletions and duplications with a color code to represent the estimated heteroplasmy. The script also identifies potential repeat sequences at the boundary of breakpoint positions.
+The output is passed to a R script `delplot.R` which filters the predicted deletions/duplications based on their estimated heteroplasmy (percentage of mutated reads among mutated and WT reads at a given breakpoint; threshold `hplimit`, also a percentage, so the default 0.01 means 0.01%) and the final filtered data in tabular format (`indel` directory, `.tsv` suffix) along with a circular plot of the predicted deletions and duplications with a color code to represent the estimated heteroplasmy. The script also identifies potential repeat sequences at the boundary of breakpoint positions.
 
 The final output `.tsv` file (`indel` directory) contains the following columns
 
@@ -125,7 +125,7 @@ The final output `.tsv` file (`indel` directory) contains the following columns
 | `cluster.id` | Name of cluster grouping a set of reads with gapped alignments in a single deletion/duplication |
 | `alt.reads` | Number of reads supporting breakpoints within cluster |
 | `ref.reads` | Number of wildtype reads overlapping all the breakpoints within a cluster |
-| `heteroplasmy` | Estimated heteroplasmy |
+| `heteroplasmy` | Estimated heteroplasmy, in percent |
 | `del.start.range` | Range of start positions for all the breakpoints falling within a cluster (used to plot the deletions/duplications) |
 | `del.end.range` | Range of end positions for all the breakpoints falling within a cluster (used to plot the deletions/duplications) |
 | `del.size` | Size of deletion if the reads represent a deletion |

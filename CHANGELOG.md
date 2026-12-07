@@ -30,6 +30,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - delplot.R is run with Rscript from the script directory; its messages go to the run log instead of `delplot.Rout`.
 - delplot.R stops with a message when an R package is missing, instead of installing packages during a run.
 - Output directories are created automatically.
+- README and configs: `hplimit` is a percentage (0.01 = 0.01%).
 
 ### Fixed
 - Writing and reading of `.breakpoint`, `.bed`, `.cluster`, the temporary files and the summary are checked, so a full disk or read error stops the run instead of leaving truncated files. The summary is written to a temporary file and renamed. Commands whose output is read directly (read naming detection, the MT alignment count) are checked with `pipefail` too.
