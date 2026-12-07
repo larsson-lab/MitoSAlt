@@ -6,7 +6,7 @@ use File::Copy qw(copy);
 use File::Path qw(make_path);
 use FindBin;
 use lib "$FindBin::Bin/lib";
-use MitoTest qw($DATA have have_r workdir write_config run_mitosalt write_gz read_tsv read_scenarios);
+use MitoTest qw($DATA have have_r workdir write_config run_mitosalt read_gz write_gz read_tsv read_scenarios);
 
 my @tools = qw(hisat2 hisat2-build lastal lastdb last-split maf-convert samtools bedtools bedGraphToBigWig);
 my @r = qw(Biostrings plotrix RColorBrewer);
@@ -59,6 +59,17 @@ for my $run (@runs) {
     }
   };
 }
+
+# score_threshold is also the minimum score of lastal, recorded in the tab file header
+my $score_config = write_config(workdir(),
+  hsindex => "$dir/ref/mt", faindex => "$dir/ref/mt.fa.fai",
+  lastindex => "$dir/ref/mt", mtfaindex => "$dir/ref/mt.fa.fai", score_threshold => 100);
+my $score_work = workdir();
+my ($score_rc, $score_out) = run_mitosalt($score_work, 'MitoSAlt.pl', $score_config,
+                                          "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $score_rc, 0, 'score_threshold 100: exit 0' or diag $score_out;
+my ($header) = grep { /^# a=/ } read_gz("$score_work/tab/neg.tab.gz");
+like $header // '', qr/ e=100 /, 'score_threshold 100: lastal -e100';
 
 # Reads that match nothing: no MT reads after the first alignment, exit 3
 srand(1);

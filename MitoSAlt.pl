@@ -164,6 +164,8 @@ for my $key (@step_keys){
 #NON-NUMERIC VALUES WOULD BE USED AS 0 OR A NUMERIC PREFIX WITHOUT AN ERROR
 my @not_numeric = grep {$_ ne 'refchr' && $User_Preferences->{$_} !~ /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/} @param_keys;
 abort(1,"Keys in $config_file must be numbers: ".join(", ",map {"$_ = '$User_Preferences->{$_}'"} @not_numeric)) if @not_numeric;
+#ALSO THE MINIMUM SCORE OF lastal (-e), WHICH TAKES A WHOLE NUMBER
+abort(1,"Key 'score_threshold' in $config_file must be a whole number, got '$User_Preferences->{score_threshold}'") unless $User_Preferences->{score_threshold} =~ /^[1-9]\d*$/;
 
 #PROGRAMS
 my $hisat2 = $User_Preferences->{hisat2};
@@ -306,7 +308,7 @@ if($nu_mt eq 'yes' && $enriched eq 'no'){
 if($nu_mt eq 'yes' && $o_mt eq 'yes' && $enriched eq 'no'){
   #REMAP ON MT GENOME
   print scalar(localtime).": Map to MT genome\n";
-  run("$lastal -Q1 -e80 -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
+  run("$lastal -Q1 -e$score_threshold -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
   run("$mfcv sam -d tmp_$tag.maf|$samtools view -@ $threads -bt $mtfaindex -|$samtools sort -@ $threads -o bam/$tag.bam -");
   run("$samtools index bam/$tag.bam");
   check_mt_bam();
@@ -328,7 +330,7 @@ if($nu_mt eq 'no' && $o_mt eq 'yes' && $enriched eq 'yes'){
   print scalar(localtime).": Map to MT genome\n";
   run("$reformat in=$p1 in2=$p2 out=tmp_$tag.fq overwrite=true addslash=t trimreaddescription=t spaceslash=f -Xmx${javamem}g eoom");
   abort(3,"No reads after reformatting the input FASTQ files, tmp_$tag.fq is empty") unless -s "tmp_$tag.fq";
-  run("$lastal -Q1 -e80 -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
+  run("$lastal -Q1 -e$score_threshold -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
   run("$mfcv sam -d tmp_$tag.maf|$samtools view -@ $threads -bt $mtfaindex -|$samtools sort -@ $threads -o bam/$tag.bam -");
   run("$samtools index bam/$tag.bam");
   check_mt_bam();

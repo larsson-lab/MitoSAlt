@@ -15,6 +15,7 @@ my @cases = (
   ['missing key',                {hplimit => ''},             {}, qr/Missing keys .*: hplimit/],
   ['step not yes or no',         {i_del => 'maybe'},          {}, qr/'i_del' .* must be 'yes' or 'no'/],
   ['value not a number',         {flank => 'abc'},            {}, qr/must be numbers: flank = 'abc'/],
+  ['score not a whole number',   {score_threshold => 80.5},   {}, qr/'score_threshold' .* must be a whole number/],
   ['invalid step combination',   {nu_mt => 'yes', enriched => 'yes'}, {}, qr/Invalid STEPS combination/],
   ['i_del without a tab file',   {nu_mt => 'no', o_mt => 'no'},       {}, qr{tab/s1\.tab\.gz not found}],
   ['old and new name of mismap_threshold', {}, {append => "evalue_threshold = 0.00001\n"}, qr/both mismap_threshold and its old name evalue_threshold/],
