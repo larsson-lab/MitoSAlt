@@ -35,7 +35,7 @@ Clone this repository and run:
 ./setup.sh
 ```
 
-The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The bundled prebuilt tools require Linux x86-64. The R packages are plotrix and RColorBrewer from CRAN, and Biostrings from Bioconductor; BiocManager installs the Biostrings release that matches the installed R. Biostrings is compiled from source and needs a C compiler and the zlib headers (`zlib1g-dev` on Debian/Ubuntu, `zlib-devel` on RHEL/Fedora). With `--skip BIOSTRINGS`, install it yourself, e.g. `apt install r-bioc-biostrings` or `BiocManager::install("Biostrings")`.
+The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The prebuilt tools (sambamba and the UCSC utilities) require Linux x86-64; HISAT2, LAST, samtools and bedtools are compiled and need a C/C++ compiler, `make`, Python 3 and the zlib, bzip2, lzma, ncurses and curl headers. BBMap needs Java. The R packages are plotrix and RColorBrewer from CRAN, and Biostrings from Bioconductor; BiocManager installs the Biostrings release that matches the installed R. Biostrings is compiled from source and needs a C compiler and the zlib headers (`zlib1g-dev` on Debian/Ubuntu, `zlib-devel` on RHEL/Fedora). With `--skip BIOSTRINGS`, install it yourself, e.g. `apt install r-bioc-biostrings` or `BiocManager::install("Biostrings")`.
 
 ```bash
 ./setup.sh --dry-run                 # inspect the plan without installing
@@ -72,15 +72,15 @@ gcc --version
 
 | Tool | Version |
 |---|---|
-| HISAT2 | 2.1.0 |
+| HISAT2 | 2.2.3 |
 | LAST | 1650 |
-| BBMap | 38.05 |
-| bedtools | 2.27.1 |
-| samtools | 1.8 |
-| sambamba | 0.6.8 |
+| BBMap | 39.26 |
+| bedtools | 2.31.1 |
+| samtools | 1.21 |
+| sambamba | 1.0.1 |
 | UCSC `bedGraphToBigWig`, `faSomeRecords`, `faSize` | v369 |
-| plotrix | 3.7-3 |
-| RColorBrewer | 1.0-5 |
+| plotrix | 3.8-4 |
+| RColorBrewer | 1.1-3 |
 | Biostrings | the Bioconductor release for the installed R |
 
 The tests in `t/` run with the Bioconda image `quay.io/biocontainers/mitosalt:1.1.1--hdfd78af_4`: LAST 1608, HISAT2 2.2.3, BBMap 39.26, bedtools 2.31.1, samtools 1.21, sambamba 1.0.1, and R 4.3.3 with Biostrings 2.70.1, plotrix 3.8.4 and RColorBrewer 1.1.3.

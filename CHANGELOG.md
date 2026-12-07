@@ -40,6 +40,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - `delplot.R` checks the number and types of its arguments and prints its usage, so a call in the old argument order stops.
 - `setup.sh` installs Biostrings (new step `BIOSTRINGS`), which `delplot.R` needs; the README lists the R packages.
 - README: the tool versions `setup.sh` installs and the versions the tests run with.
+- `setup.sh` installs the tool versions the tests run with: HISAT2 2.2.3 (now compiled), BBMap 39.26, bedtools 2.31.1, samtools 1.21, sambamba 1.0.1, plotrix 3.8-4, RColorBrewer 1.1-3. LAST stays at 1650. HISAT2 index building no longer needs a `python` command.
 
 ### Fixed
 - Writing and reading of `.breakpoint`, `.bed`, `.cluster`, the temporary files and the summary are checked, so a full disk or read error stops the run instead of leaving truncated files. The summary is written to a temporary file and renamed. Commands whose output is read directly (read naming detection, the MT alignment count) are checked with `pipefail` too.
