@@ -1,0 +1,75 @@
+# Full run from FASTQ (nu_mt, o_mt, i_del) on reads generated from the fixtures
+use strict;
+use warnings;
+use Test::More;
+use File::Copy qw(copy);
+use File::Path qw(make_path);
+use FindBin;
+use lib "$FindBin::Bin/lib";
+use MitoTest qw($DATA have have_r workdir write_config run_mitosalt write_gz read_tsv read_scenarios);
+
+my @tools = qw(hisat2 hisat2-build lastal lastdb last-split maf-convert samtools bedtools bedGraphToBigWig);
+my @r = qw(Biostrings plotrix RColorBrewer);
+plan skip_all => "needs @tools and the R packages @r" unless have(@tools) && have_r(@r);
+
+my $dir = workdir();
+my $events = read_scenarios();
+
+# MT-only reference stands in for nuclear + MT, so no genome index is needed
+make_path("$dir/ref");
+copy("$DATA/rCRS.fa", "$dir/ref/mt.fa") or die $!;
+for my $cmd (['samtools', 'faidx', "$dir/ref/mt.fa"],
+             ['hisat2-build', '-q', "$dir/ref/mt.fa", "$dir/ref/mt"],
+             ['lastdb', '-uNEAR', "$dir/ref/mt", "$dir/ref/mt.fa"]) {
+  system(@$cmd) == 0 or BAIL_OUT("@$cmd failed");
+}
+
+for my $scenario (qw(neg single)) {
+  system($^X, "$DATA/make_fixtures.pl", 'inject', '--base', "$DATA/hg002_base", '--mt', "$DATA/hg002_mt.fa",
+         '--scenarios', "$DATA/scenarios.tsv", '--outdir', "$dir/reads", '--only', $scenario) == 0
+    or BAIL_OUT("make_fixtures.pl failed for $scenario");
+}
+
+my $config = write_config($dir,
+  hsindex => "$dir/ref/mt", faindex => "$dir/ref/mt.fa.fai",
+  lastindex => "$dir/ref/mt", mtfaindex => "$dir/ref/mt.fa.fai");
+
+my @runs = (
+  ['MitoSAlt.pl',    'neg',    ["$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz"]],
+  ['MitoSAlt.pl',    'single', ["$dir/reads/single_R1.fq.gz", "$dir/reads/single_R2.fq.gz"]],
+  ['MitoSAlt_SE.pl', 'single', ["$dir/reads/single_R1.fq.gz"]],
+);
+
+for my $run (@runs) {
+  my ($script, $scenario, $fastq) = @$run;
+  subtest "$script $scenario" => sub {
+    my $work = workdir();
+    my ($rc, $out) = run_mitosalt($work, $script, $config, @$fastq, $scenario);
+    is $rc, 0, 'exit 0' or diag $out;
+    ok -s "$work/tab/$scenario.tab.gz", 'tab file written';
+
+    my $rows = read_tsv("$work/indel/$scenario.tsv");
+    is scalar @$rows, scalar @{$events->{$scenario}}, 'number of events';
+    for my $e (@{$events->{$scenario}}) {
+      ok scalar(grep {
+        $_->{'final.event'} eq $e->{call}
+          && abs($_->{'final.start'} - $e->{call_start}) <= 5
+          && abs($_->{'final.end'} - $e->{call_end}) <= 5
+      } @$rows), "$e->{call} $e->{call_start}-$e->{call_end} called";
+    }
+  };
+}
+
+# Reads that match nothing: no MT reads after the first alignment, exit 3
+srand(1);
+my @random = map { join '', map { (qw(A C G T))[rand 4] } 1 .. 151 } 1 .. 400;
+for my $mate (1, 2) {
+  write_gz("$dir/reads/random_R$mate.fq.gz",
+           map { sprintf "\@r%06d/%d\n%s\n+\n%s\n", $_ + 1, $mate, $random[2 * $_ + $mate - 1], 'J' x 151 } 0 .. 199);
+}
+my ($rc, $out) = run_mitosalt(workdir(), 'MitoSAlt.pl', $config,
+                              "$dir/reads/random_R1.fq.gz", "$dir/reads/random_R2.fq.gz", 'random');
+is $rc, 3, 'random reads: exit 3';
+like $out, qr/No reads mapped to MT/, 'random reads: message';
+
+done_testing;

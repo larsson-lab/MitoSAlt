@@ -1,14 +1,16 @@
 # Changelog
 
-## 1.1.2 (unreleased)
+## 1.1.2
 
 Error handling and robustness. Results for valid input are unchanged; runs that previously finished silently with missing or incomplete results now stop with an error.
+
+`setup.sh` now runs non-interactively by default, supports optional command-line arguments to customise its behaviour, and writes logs to `log/`
 
 ### Upgrade notes
 - A run succeeded only if the exit code is 0 and `log/<study name>.summary.tsv` says `status ok`. Failed runs exit with 1, 2 or 3 instead of 0; wrappers that relied on exit code 0 should check both.
 - Runs can now stop where they previously continued: non-numeric configuration values, missing tools or reference files, a `refchr` that is not in the reference indexes, a failed command, write or read, no reads or alignments after a step, missing copy number coverage, or inconsistent intermediate files.
 - `log/<study name>.log` is overwritten by each run instead of appended to; back it up before re-running with the same study name.
-- The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` remain as links to them.
+- The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` are removed.
 - The version is read from the `VERSION` file.
 
 ### Added
@@ -19,6 +21,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - Optional configuration key `javamem` (GB, default 100) for the BBMap `reformat` Java heap in enriched mode, previously fixed at 100 GB; same key as the nf-core/raredisease patch.
 - `--version` option.
 - Optional delplot.R arguments for the plot and TSV output directories.
+- Tests in `t/`, run with `prove t/`; see `t/README.md`.
 
 ### Changed
 - One log per run, `log/<study name>.log`, also shown on the terminal. It starts with the version, command, host and working directory and holds the messages of the run and the output of every tool, including HISAT2 and BBMap, which previously wrote only to the file. Perl warnings are marked `WARNING:`; R warnings are printed as they occur.
