@@ -36,9 +36,6 @@ is $rows->[0]{sample}, 'single', 'sample column holds the sample name';
 open my $fh, '<', "$dir/indel/single.breakpoint" or die $!;
 my ($bp) = grep { $_->[1] eq 'r999999_1' } map { chomp; [split /\t/] } <$fh>;
 ok $bp, 'three-fragment read in .breakpoint';
-TODO: {
-  local $TODO = '.breakpoint lengths are from the three fragments';
-  is "@{$bp // []}[5, 6]", '50 61', 'fragment lengths are those of the two kept';
-}
+is "@{$bp // []}[5, 6]", '50 61', 'fragment lengths are those of the two kept';
 
 done_testing;

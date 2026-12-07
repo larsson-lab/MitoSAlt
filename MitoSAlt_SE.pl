@@ -786,7 +786,7 @@ sub process_hash1{
         #$end = $len[3];
         #$size = $len[4];
 
-        print BP "$refchr\t$name\t$size\t$start\t$end\t$read_lengths[0]\t$read_lengths[1]\t$paired_support\t$distance_paired_support\t$read_check\n";
+        print BP "$refchr\t$name\t$size\t$start\t$end\t$read_lengthsN[0]\t$read_lengthsN[1]\t$paired_support\t$distance_paired_support\t$read_check\n";
         print BPS "$refchr\t$start\t$start\t$name\t0\t+\n" if $read_check eq 'no';
         print BPS "$refchr\t$start\t$start\t$name\t0\t-\n" if $read_check eq 'yes';
         print BPE "$refchr\t$end\t$end\t$name\t0\t+\n" if $read_check eq 'no';
