@@ -35,7 +35,7 @@ Clone this repository and run:
 ./setup.sh
 ```
 
-The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The bundled prebuilt tools require Linux x86-64.
+The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The bundled prebuilt tools require Linux x86-64. The R packages are plotrix and RColorBrewer from CRAN, and Biostrings from Bioconductor; BiocManager installs the Biostrings release that matches the installed R. Biostrings is compiled from source and needs a C compiler and the zlib headers (`zlib1g-dev` on Debian/Ubuntu, `zlib-devel` on RHEL/Fedora). With `--skip BIOSTRINGS`, install it yourself, e.g. `apt install r-bioc-biostrings` or `BiocManager::install("Biostrings")`.
 
 ```bash
 ./setup.sh --dry-run                 # inspect the plan without installing

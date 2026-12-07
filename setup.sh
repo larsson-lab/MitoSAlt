@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 ROOT=$(pwd -P)
 THREADS=${THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}
-STEPS="HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB"
+STEPS="HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB BIOSTRINGS"
 for step in $STEPS; do
   if [[ -z ${!step:-} ]]; then printf -v "$step" '%s' yes; fi
 done
@@ -15,11 +15,11 @@ usage() {
   cat <<'EOF'
 Usage: ./setup.sh [--threads N] [--species human|mouse|both|none]
                   [--skip STEP] [--interactive] [--dry-run] [--help]
-Defaults: all tools, both genomes and indexes, both R packages;
+Defaults: all tools, both genomes and indexes, all R packages;
           CPU count for threads; preserve existing results.
 Environment overrides: THREADS and any step below (yes/no).
 Steps: HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC
-       HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB
+       HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB BIOSTRINGS
 FOLDER=no is retained for compatibility; FOLDER=yes is rejected
 because deleting analysis results is unsafe. Clean manually if needed.
 Existing tool directories are reused; remove individual tools manually
@@ -253,6 +253,14 @@ fi
 if [ "$RCB" == "yes" ]; then
   wget -O "$WORK/$RCB_V" "$RCB_URL"
   R CMD INSTALL -l bin "$WORK/$RCB_V"
+fi
+
+#INSTALL BIOSTRINGS: BIOCONDUCTOR RELEASES ARE TIED TO R VERSIONS, SO BIOCMANAGER PICKS THE ONE FOR THIS R
+if [ "$BIOSTRINGS" == "yes" ]; then
+  Rscript -e 'install.packages("BiocManager", lib = "bin", repos = "https://cloud.r-project.org")' \
+          -e '.libPaths(c("bin", .libPaths())); BiocManager::install("Biostrings", lib = "bin", update = FALSE, ask = FALSE)'
+  #install.packages ONLY WARNS WHEN AN INSTALL FAILS
+  Rscript -e '.libPaths(c("bin", .libPaths())); library(Biostrings)' >/dev/null || die 'Biostrings installation failed, see log/setup.log'
 fi
 
 log "Setup finished!"
