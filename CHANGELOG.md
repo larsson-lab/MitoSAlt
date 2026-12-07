@@ -15,6 +15,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - The `.tsv` `sample` column holds the sample name without `indel/`.
 - Cluster IDs are `cluster<start>_<end>`.
 - `evalue_threshold` is renamed `mismap_threshold`: it has always filtered on the LAST mismap probability. The old name still works, with a warning.
+- `sizelimit` is retired: it was never used. Configurations that still set it run, with a warning. `delplot.R` no longer takes it as an argument.
 
 ### Added
 - Exit codes: 0 success, 1 invalid input or configuration, 2 a pipeline step failed, 3 no MT reads or alignments left after a step (an input or reference problem, not a negative result).

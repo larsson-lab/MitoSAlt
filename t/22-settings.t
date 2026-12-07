@@ -1,4 +1,4 @@
-# How hplimit and mismap_threshold filter, on the stored single alignments (one 20% deletion)
+# How hplimit and mismap_threshold filter, and the retired and renamed keys, on the stored single alignments (one 20% deletion)
 use strict;
 use warnings;
 use Test::More;
@@ -54,5 +54,15 @@ my $log;
 ($rc, $log) = run_mitosalt($dir, 'MitoSAlt.pl', $config, $fq, $fq, 's1');
 is $rc, 3, 'evalue_threshold 0.0001: used as mismap_threshold, exit 3';
 like $log, qr/WARNING: Key 'evalue_threshold' is deprecated, use 'mismap_threshold'/, 'evalue_threshold: deprecation warning';
+
+# The retired key sizelimit is still accepted, with a warning
+$dir = workdir();
+make_path("$dir/tab");
+write_gz("$dir/tab/s1.tab.gz", @lines);
+$config = write_config($dir, nu_mt => 'no', o_mt => 'no', i_del => 'yes');
+{ open my $fh, '>>', $config or die $!; print {$fh} "sizelimit = 10000\n"; close $fh or die $! }
+($rc, $log) = run_mitosalt($dir, 'MitoSAlt.pl', $config, $fq, $fq, 's1');
+is $rc, 0, 'sizelimit: exit 0' or diag $log;
+like $log, qr/WARNING: Key 'sizelimit' is not used and is ignored/, 'sizelimit: warning';
 
 done_testing;

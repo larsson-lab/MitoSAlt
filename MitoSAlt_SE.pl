@@ -151,8 +151,11 @@ if(defined $User_Preferences->{evalue_threshold}){
   $User_Preferences->{mismap_threshold} = delete $User_Preferences->{evalue_threshold};
 }
 
+#RETIRED KEY, ACCEPTED SO EXISTING CONFIGURATIONS RUN
+warn "Key 'sizelimit' is not used and is ignored\n" if defined delete $User_Preferences->{sizelimit};
+
 my @step_keys = qw(dna enriched nu_mt rmtmp o_mt i_del cn_mt);
-my @param_keys = qw(threads refchr msize exclude orihs orihe orils orile score_threshold mismap_threshold split_length paired_distance deletion_threshold_min deletion_threshold_max breakthreshold cluster_threshold breakspan sizelimit hplimit flank split_distance_threshold);
+my @param_keys = qw(threads refchr msize exclude orihs orihe orils orile score_threshold mismap_threshold split_length paired_distance deletion_threshold_min deletion_threshold_max breakthreshold cluster_threshold breakspan hplimit flank split_distance_threshold);
 my @missing = grep {!defined $User_Preferences->{$_} || $User_Preferences->{$_} eq ''} (@step_keys,@param_keys);
 abort(1,"Missing keys in $config_file: @missing") if @missing;
 for my $key (@step_keys){
@@ -214,7 +217,6 @@ my $deletion_threshold_max = $User_Preferences->{deletion_threshold_max};
 my $breakthreshold = $User_Preferences->{breakthreshold};
 my $cluster_threshold =  $User_Preferences->{cluster_threshold};
 my $breakspan = $User_Preferences->{breakspan};
-my $sizelimit = $User_Preferences->{sizelimit};
 my $hplimit = $User_Preferences->{hplimit};
 my $flank = $User_Preferences->{flank};
 my $split_distance_threshold = $User_Preferences->{split_distance_threshold};
@@ -383,7 +385,7 @@ if($i_del eq 'yes'){
   my $tsvfile = "indel/$tag.tsv";
   #A PLOT FROM AN EARLIER RUN WOULD OTHERWISE REMAIN WHEN THIS RUN FINDS NO EVENTS
   unlink $tsvfile,"plot/$tag.pdf";
-  run("Rscript '$Bin/delplot.R' $msize $orihs $orihe $orils $orile $sizelimit indel/$tag.cluster indel/$tag.breakpoint $tag $hplimit $MT_fasta $flank");
+  run("Rscript '$Bin/delplot.R' $msize $orihs $orihe $orils $orile indel/$tag.cluster indel/$tag.breakpoint $tag $hplimit $MT_fasta $flank");
   abort(2,"delplot.R did not write $tsvfile") unless -s $tsvfile;
   $summary{events_reported} = count_lines($tsvfile) - 1;
 }

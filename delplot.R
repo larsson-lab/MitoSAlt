@@ -22,22 +22,21 @@ suppressPackageStartupMessages({
 
 #Let's read the parameters and see what you put there!
 args <- commandArgs(trailingOnly = TRUE)
-if(length(args)<12){stop("delplot.R expects at least 12 arguments, got ",length(args),call.=FALSE)}
+if(length(args)<11){stop("delplot.R expects at least 11 arguments, got ",length(args),call.=FALSE)}
 
 mlength<-as.numeric(args[1])
 ohs<-as.numeric(args[2])
 ohe<-as.numeric(args[3])
 ols<-as.numeric(args[4])
 ole<-as.numeric(args[5])
-del.limit<-as.numeric(args[6])
-clsfile<-args[7]
-bpfile<-args[8]
-filename<-args[9]
-hp.limit<-as.numeric(args[10])
-genome.file<-args[11]
-flank<-as.numeric(args[12])
-plot.dir<-if(length(args)>=13) args[13] else "plot"
-tsv.dir<-if(length(args)>=14) args[14] else "indel"
+clsfile<-args[6]
+bpfile<-args[7]
+filename<-args[8]
+hp.limit<-as.numeric(args[9])
+genome.file<-args[10]
+flank<-as.numeric(args[11])
+plot.dir<-if(length(args)>=12) args[12] else "plot"
+tsv.dir<-if(length(args)>=13) args[13] else "indel"
 
 for(f in c(clsfile,bpfile,genome.file)){
     if(!file.exists(f)){stop("Input file not found: ",f,call.=FALSE)}
@@ -465,7 +464,6 @@ if(!tsv.written){
 #ohe<-191
 #ols<-5734
 #ole<-5759
-#del.limit<-10000
 #clsfile<-"D.cluster"
 #bpfile<-"D.breakpoint"
 #filename<-"test_a"
