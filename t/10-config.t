@@ -17,6 +17,7 @@ my @cases = (
   ['value not a number',         {flank => 'abc'},            {}, qr/must be numbers: flank = 'abc'/],
   ['invalid step combination',   {nu_mt => 'yes', enriched => 'yes'}, {}, qr/Invalid STEPS combination/],
   ['i_del without a tab file',   {nu_mt => 'no', o_mt => 'no'},       {}, qr{tab/s1\.tab\.gz not found}],
+  ['old and new name of mismap_threshold', {}, {append => "evalue_threshold = 0.00001\n"}, qr/both mismap_threshold and its old name evalue_threshold/],
 );
 
 for my $script (qw(MitoSAlt.pl MitoSAlt_SE.pl)) {
@@ -27,6 +28,7 @@ for my $script (qw(MitoSAlt.pl MitoSAlt_SE.pl)) {
     my ($name, $set, $arg, $message) = @$case;
     my $dir = workdir();
     my $config = $arg->{config} // write_config($dir, %$set);
+    if ($arg->{append}) { open my $fh, '>>', $config or die $!; print {$fh} $arg->{append}; close $fh or die $! }
     my @fastq = ($arg->{fastq} // $fq) x ($script eq 'MitoSAlt.pl' ? 2 : 1);
     ($rc, $out) = run_mitosalt($dir, $script, $config, @fastq, $arg->{tag} // 's1');
     is $rc, 1, "$script: $name: exit 1";

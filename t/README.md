@@ -33,7 +33,7 @@ KEEP=1 prove -v t/30-full.t
 | `10-config.t` | Bad input or configuration stops with exit code 1 and a clear message | Perl | 1 s |
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
-| `22-settings.t` | How `hplimit` and `evalue_threshold` filter today | bedtools; R packages as above | 5 s |
+| `22-settings.t` | How `hplimit` and `mismap_threshold` filter; the old name `evalue_threshold` still works | bedtools; R packages as above | 5 s |
 | `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, and the header-only TSV of a sample without events | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
@@ -112,8 +112,6 @@ When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line 
 
 Some checks describe current behaviour that may change on purpose. If it does, update the check:
 
-- `22-settings.t` expects `hplimit` to be a percentage (30 drops a 20% event) and
-  `evalue_threshold` to be compared with the LAST `mismap` value.
 - `20-idel.t` expects the 10.2 kb deletion in `big` to stay a deletion, since `sizelimit` is not
   used today.
 

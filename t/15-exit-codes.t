@@ -21,7 +21,7 @@ my @cases = (
   ['a tool fails', 2, {clusterBed => 'false'}, undef, qr/Command failed/],
   ['first alignment row is cut short', 2, {}, [(grep { /^#/ } @tab), "300\tMT\t100\n", (grep { !/^#/ } @tab)], qr/first alignment row of .* has 3 columns/],
   ['no alignments', 3, {}, [grep { /^#/ } @tab], qr/No alignments in tab/],
-  ['no alignment passes the thresholds', 3, {score_threshold => 100000}, undef, qr/passed the score and e-value thresholds/],
+  ['no alignment passes the thresholds', 3, {score_threshold => 100000}, undef, qr/passed the score and mismap thresholds/],
 );
 
 for my $script (qw(MitoSAlt.pl MitoSAlt_SE.pl)) {

@@ -1,4 +1,4 @@
-# How hplimit and evalue_threshold work today, on the stored single alignments (one 20% deletion)
+# How hplimit and mismap_threshold filter, on the stored single alignments (one 20% deletion)
 use strict;
 use warnings;
 use Test::More;
@@ -32,12 +32,27 @@ for my $case ([10, 1], [30, 0]) {
   is scalar @$rows, $n, "hplimit $hplimit: $n event(s)";
 }
 
-# evalue_threshold is compared with the LAST mismap value
+# mismap_threshold is compared with the LAST mismap value
 my @mismap = map { s/mismap=\S+/mismap=0.001/r } @lines;
-my ($rc, $rows) = run_single(\@mismap, evalue_threshold => 0.01);
-is $rc, 0, 'mismap 0.001, evalue_threshold 0.01: exit 0';
-is scalar @$rows, 1, 'mismap 0.001, evalue_threshold 0.01: event called';
-($rc) = run_single(\@mismap, evalue_threshold => 0.0001);
-is $rc, 3, 'mismap 0.001, evalue_threshold 0.0001: all alignments removed, exit 3';
+my ($rc, $rows) = run_single(\@mismap, mismap_threshold => 0.01);
+is $rc, 0, 'mismap 0.001, mismap_threshold 0.01: exit 0';
+is scalar @$rows, 1, 'mismap 0.001, mismap_threshold 0.01: event called';
+($rc) = run_single(\@mismap, mismap_threshold => 0.0001);
+is $rc, 3, 'mismap 0.001, mismap_threshold 0.0001: all alignments removed, exit 3';
+
+# The old name evalue_threshold still works, with a warning
+my $dir = workdir();
+make_path("$dir/tab");
+write_gz("$dir/tab/s1.tab.gz", @mismap);
+my $config = write_config($dir, nu_mt => 'no', o_mt => 'no', i_del => 'yes', mismap_threshold => 0.0001);
+{
+  local @ARGV = ($config);
+  local $^I = '';
+  while (<>) { s/^mismap_threshold\b/evalue_threshold/; print }
+}
+my $log;
+($rc, $log) = run_mitosalt($dir, 'MitoSAlt.pl', $config, $fq, $fq, 's1');
+is $rc, 3, 'evalue_threshold 0.0001: used as mismap_threshold, exit 3';
+like $log, qr/WARNING: Key 'evalue_threshold' is deprecated, use 'mismap_threshold'/, 'evalue_threshold: deprecation warning';
 
 done_testing;

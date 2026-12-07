@@ -144,8 +144,15 @@ while (<CONFIG>) {
 }
 close(CONFIG) or abort(1,"Cannot read configuration file $config_file: $!");
 
+#OLD NAME OF mismap_threshold, KEPT SO EXISTING CONFIGURATIONS RUN
+if(defined $User_Preferences->{evalue_threshold}){
+  abort(1,"$config_file sets both mismap_threshold and its old name evalue_threshold, keep only mismap_threshold") if defined $User_Preferences->{mismap_threshold};
+  warn "Key 'evalue_threshold' is deprecated, use 'mismap_threshold': the value is compared with the LAST mismap probability\n";
+  $User_Preferences->{mismap_threshold} = delete $User_Preferences->{evalue_threshold};
+}
+
 my @step_keys = qw(dna enriched nu_mt rmtmp o_mt i_del cn_mt);
-my @param_keys = qw(threads refchr msize exclude orihs orihe orils orile score_threshold evalue_threshold split_length paired_distance deletion_threshold_min deletion_threshold_max breakthreshold cluster_threshold breakspan sizelimit hplimit flank split_distance_threshold);
+my @param_keys = qw(threads refchr msize exclude orihs orihe orils orile score_threshold mismap_threshold split_length paired_distance deletion_threshold_min deletion_threshold_max breakthreshold cluster_threshold breakspan sizelimit hplimit flank split_distance_threshold);
 my @missing = grep {!defined $User_Preferences->{$_} || $User_Preferences->{$_} eq ''} (@step_keys,@param_keys);
 abort(1,"Missing keys in $config_file: @missing") if @missing;
 for my $key (@step_keys){
@@ -197,7 +204,7 @@ my $hash;
 
 #SCORING AND FILTERING FEATURES
 my $score_threshold = $User_Preferences->{score_threshold};
-my $evalue_threshold = $User_Preferences->{evalue_threshold};
+my $mismap_threshold = $User_Preferences->{mismap_threshold};
 my $split_length = $User_Preferences->{split_length};
 my $paired_distance = $User_Preferences->{paired_distance};
 my $deletion_threshold_min = $User_Preferences->{deletion_threshold_min};
@@ -351,7 +358,7 @@ if($i_del eq 'yes'){
   my $check_paired = &check_paired($infile);
   print scalar(localtime).": Build split read hash\n";
     $hash = &build_hash($infile,$check_paired);
-  abort(3,"No alignments in $infile passed the score and e-value thresholds") unless $hash && %$hash;
+  abort(3,"No alignments in $infile passed the score and mismap thresholds") unless $hash && %$hash;
   &remove_duplicates();
 
   print scalar(localtime).": Generate non-split read BED\n";
@@ -460,23 +467,23 @@ sub build_hash{
     }
 
     my $strand = $elements[9];
-    my $evalue = $elements[12];
-    $evalue=~s/.*\=//;
+    my $mismap = $elements[12];
+    $mismap=~s/.*\=//;
     next if exists $check_hash->{$id}->{$start.$length};
     $check_hash->{$id}->{$start.$length}++;
     $mate = 2 if $mate > 1;
     #print "$id\t$mate\t$start\t$end\t$strand\t$len\t$score\t$eval\n"; 
 
-    #FILTER BY SCORE AND MAP EVALUE
+    #FILTER BY SCORE AND MISMAP PROBABILITY
     next if $score < $score_threshold;
-    next if $evalue > $evalue_threshold;
+    next if $mismap > $mismap_threshold;
     
     push(@{$hash->{$id}->{$mate}->{starts}},$start);
     push(@{$hash->{$id}->{$mate}->{ends}},$end);
     push(@{$hash->{$id}->{$mate}->{rstarts}},$read_start);
     push(@{$hash->{$id}->{$mate}->{strands}},$strand);
     push(@{$hash->{$id}->{$mate}->{scores}},$score);
-    push(@{$hash->{$id}->{$mate}->{evalue}},$evalue);
+    push(@{$hash->{$id}->{$mate}->{mismap}},$mismap);
     push(@{$hash->{$id}->{$mate}->{lengths}},$length);
   }
   undef $check_hash;
