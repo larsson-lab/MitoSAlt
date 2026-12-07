@@ -42,3 +42,4 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - Host shell startup files given in `BASH_ENV`/`ENV` (e.g. an lmod setup passed through by Singularity) are no longer run for every command.
 - `insall.packages` typo in delplot.R.
 - README: script names, the `hsindex` key, the `lastdb` path, the alignment table file name and the `.tsv` column names now match the code.
+- `config_mouse.txt` points to the current LAST paths.
