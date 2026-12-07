@@ -38,7 +38,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 ### Fixed
 - Writing and reading of `.breakpoint`, `.bed`, `.cluster`, the temporary files and the summary are checked, so a full disk or read error stops the run instead of leaving truncated files. The summary is written to a temporary file and renamed. Commands whose output is read directly (read naming detection, the MT alignment count) are checked with `pipefail` too.
 - BBMap `reformat` (enriched mode) runs with `eoom`, so a Java out-of-memory error during the run exits non-zero instead of possibly leaving a truncated FASTQ.
-- Read naming (paired `/1`, `/2` or unpaired) is detected from the last line of `tab/<study name>.tab.gz`; the run stops when that line is not an alignment row, instead of possibly parsing read names the wrong way.
+- Read naming (paired `/1`, `/2` or unpaired) is detected from the first alignment row of `tab/<study name>.tab.gz`, instead of its last line, which could be a comment; the run stops when that row has fewer than 12 columns.
 - The copy number step (cn_mt) stops with a message when no random regions are generated from `gsize` (exit code 2), when there are no nuclear reads in them, e.g. for MT-only input (exit code 3), or when `sambamba depth window` writes no coverage rows (exit code 2). Previously `bedtools groupby` reported the missing input but exited 0, so a line was silently missing from `.cnmt.txt`.
 - delplot.R stops when clusters have no reads in the `.breakpoint` file, instead of writing a header-only `.tsv` that looks like a negative result.
 - A `plot/<study name>.pdf` from an earlier run is removed before plotting, so it cannot be mistaken for this run's result.

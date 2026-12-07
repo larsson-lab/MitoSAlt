@@ -412,19 +412,14 @@ sub mt_mean_depth{
 }
 
 sub check_paired{
-  my $check_paired = 0;
   my $path = shift;
-  my $line = capture("zcat $path|tail -n 1");
+  #PAIRED (/1, /2) OR UNPAIRED READ NAMES ARE DETECTED FROM THE FIRST ALIGNMENT ROW; AWK READS TO THE END SO PIPEFAIL SEES NO SIGPIPE FROM ZCAT
+  my $line = capture("zcat $path|awk '!/^#/ && NF && !n++'");
+  abort(3,"No alignments in $path") unless $line =~ /\S/;
+  chomp($line);
   my @elements = split(/\t/, $line);
-  #PAIRED (/1, /2) OR UNPAIRED READ NAMES ARE DETECTED FROM THE LAST LINE ONLY, SO IT MUST BE AN ALIGNMENT ROW
-  if($line =~ /^#/ || $line !~ /\S/){
-    my $rows = capture("zcat $path|awk '!/^#/{n++} END{print n+0}'");
-    abort(3,"No alignments in $path") unless $rows > 0;
-  }
-  abort(2,"Cannot detect paired or unpaired read names: the last line of $path is not an alignment row") if $line =~ /^#/ || @elements < 12;
-
-  $check_paired = 1 if $elements[6]=~m/\/.$/;
-  return $check_paired;
+  abort(2,"Cannot detect paired or unpaired read names: the first alignment row of $path has ".scalar(@elements)." columns, expected at least 12") if @elements < 12;
+  return $elements[6]=~m/\/.$/ ? 1 : 0;
 }
 
 sub build_hash{

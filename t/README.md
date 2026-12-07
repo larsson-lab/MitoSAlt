@@ -112,8 +112,6 @@ When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line 
 
 Some checks describe current behaviour that may change on purpose. If it does, update the check:
 
-- `15-exit-codes.t` expects exit 2 when the last line of the tab file is not an alignment. If
-  read names are detected from the first alignment row instead, that case should run normally.
 - `22-settings.t` expects `hplimit` to be a percentage (30 drops a 20% event) and
   `evalue_threshold` to be compared with the LAST `mismap` value.
 - `20-idel.t` expects the 10.2 kb deletion in `big` to stay a deletion, since `sizelimit` is not

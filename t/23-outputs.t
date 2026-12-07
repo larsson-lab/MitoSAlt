@@ -21,6 +21,9 @@ for my $frag ([16529, 40, 0], [0, 50, 40], [6000, 61, 90]) {
                     'r999999/1', $read_start, $len, '+', 151, $len, 'mismap=1e-10') . "\n";
 }
 
+# A comment as the last line does not affect read name detection
+push @lines, "# end\n";
+
 my $dir = workdir();
 make_path("$dir/tab");
 write_gz("$dir/tab/single.tab.gz", @lines);

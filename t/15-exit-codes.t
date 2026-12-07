@@ -19,7 +19,7 @@ my @tab = read_gz($single);
 my @cases = (
   # name, exit code, config keys, tab file lines, message
   ['a tool fails', 2, {clusterBed => 'false'}, undef, qr/Command failed/],
-  ['last line is not an alignment', 2, {}, [@tab, "# end\n"], qr/last line of .* is not an alignment row/],
+  ['first alignment row is cut short', 2, {}, [(grep { /^#/ } @tab), "300\tMT\t100\n", (grep { !/^#/ } @tab)], qr/first alignment row of .* has 3 columns/],
   ['no alignments', 3, {}, [grep { /^#/ } @tab], qr/No alignments in tab/],
   ['no alignment passes the thresholds', 3, {score_threshold => 100000}, undef, qr/passed the score and e-value thresholds/],
 );
