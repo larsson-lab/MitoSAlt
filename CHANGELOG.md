@@ -13,6 +13,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` are removed.
 - The version is read from the `VERSION` file.
 - The `.tsv` `sample` column holds the sample name without `indel/`.
+- Cluster IDs are `cluster<start>_<end>`.
 
 ### Added
 - Exit codes: 0 success, 1 invalid input or configuration, 2 a pipeline step failed, 3 no MT reads or alignments left after a step (an input or reference problem, not a negative result).
@@ -46,3 +47,4 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - `insall.packages` typo in delplot.R.
 - README: script names, the `hsindex` key, the `lastdb` path, the alignment table file name and the `.tsv` column names now match the code.
 - `config_mouse.txt` points to the current LAST paths.
+- Start and end cluster numbers that joined to the same ID no longer merge two events into one.

@@ -1114,7 +1114,7 @@ sub get_cluster{
     next unless exists $bpe_hash->{$readid};
     my $clusterids = $bps_hash->{$readid};
     my $clusteride = $bpe_hash->{$readid};
-    my $clusterid="cluster".$clusterids.$clusteride;
+    my $clusterid="cluster".$clusterids."_".$clusteride;
     $clusterhash->{$clusterid}->{$readid} = $delhash->{$readid};
   }
   return $clusterhash;

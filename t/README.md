@@ -109,7 +109,6 @@ When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line 
 | TODO | Where | Today |
 |---|---|---|
 | `reference reads undercounted when both breakpoints lie within one read` | `close50` in `20-idel.t` | Heteroplasmy is 26% for 20% added |
-| `cluster IDs collide` | `25-cluster-ids.t` | Start/end clusters (46, 122) and (461, 22) both get the ID `cluster46122`, so two events are merged into one false event |
 
 Some checks describe current behaviour that may change on purpose. If it does, update the check:
 
