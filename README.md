@@ -66,6 +66,27 @@ scl enable devtoolset-3 bash
 gcc --version
 ```
 
+### Tool versions
+
+`setup.sh` installs these versions:
+
+| Tool | Version |
+|---|---|
+| HISAT2 | 2.1.0 |
+| LAST | 1650 |
+| BBMap | 38.05 |
+| bedtools | 2.27.1 |
+| samtools | 1.8 |
+| sambamba | 0.6.8 |
+| UCSC `bedGraphToBigWig`, `faSomeRecords`, `faSize` | v369 |
+| plotrix | 3.7-3 |
+| RColorBrewer | 1.0-5 |
+| Biostrings | the Bioconductor release for the installed R |
+
+The tests in `t/` run with the Bioconda image `quay.io/biocontainers/mitosalt:1.1.1--hdfd78af_4`: LAST 1608, HISAT2 2.2.3, BBMap 39.26, bedtools 2.31.1, samtools 1.21, sambamba 1.0.1, and R 4.3.3 with Biostrings 2.70.1, plotrix 3.8.4 and RColorBrewer 1.1.3.
+
+`mismap_threshold` is compared with the `mismap` value that `last-split` writes for each alignment; LAST 1542, 1608 and 1650 all write it.
+
 ## Configuration
 
 The main MitoSAlt script is `MitoSAlt.pl` (`MitoSAlt_SE.pl` for single end sequencing). The previous names `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` were removed in 1.1.2. The version is in the `VERSION` file and is printed by `perl MitoSAlt.pl --version`. It is dependent on a configuration file (`config_<organism>.txt`) to obtain the path of all programs it will use along with the parameters to classify deletions and duplications. The software paths are set by default to the `bin` directory in the MitoSAlt folder (where `setup.sh` installs all programs) and the `genome` directory for the human/mouse nuclear and mitochondrial genome. MitoSAlt has pre-defined configuration files for the human and mouse genomes. If the end user wants to test the software on sequencing data from another organism then the nuclear+mitochondria genome and only the mitochondria genome as separate fasta format files must be kept in the `genome` directory followed by indexing using the commands below:
