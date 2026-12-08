@@ -35,7 +35,7 @@ Clone this repository and run:
 ./setup.sh
 ```
 
-The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The bundled prebuilt tools require Linux x86-64.
+The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The prebuilt tools (sambamba and the UCSC utilities) require Linux x86-64; HISAT2, LAST, samtools and bedtools are compiled and need a C/C++ compiler, `make`, Python 3 and the zlib, bzip2, lzma, ncurses and curl headers. BBMap needs Java. The R packages are plotrix and RColorBrewer from CRAN, and Biostrings from Bioconductor; BiocManager installs the Biostrings release that matches the installed R. Biostrings is compiled from source and needs a C compiler and the zlib headers (`zlib1g-dev` on Debian/Ubuntu, `zlib-devel` on RHEL/Fedora). With `--skip BIOSTRINGS`, install it yourself, e.g. `apt install r-bioc-biostrings` or `BiocManager::install("Biostrings")`.
 
 ```bash
 ./setup.sh --dry-run                 # inspect the plan without installing
@@ -65,6 +65,27 @@ and then before running the `setup.sh` script run the following command and chec
 scl enable devtoolset-3 bash
 gcc --version
 ```
+
+### Tool versions
+
+`setup.sh` installs these versions:
+
+| Tool | Version |
+|---|---|
+| HISAT2 | 2.2.3 |
+| LAST | 1650 |
+| BBMap | 39.26 |
+| bedtools | 2.31.1 |
+| samtools | 1.21 |
+| sambamba | 1.0.1 |
+| UCSC `bedGraphToBigWig`, `faSomeRecords`, `faSize` | v369 |
+| plotrix | 3.8-4 |
+| RColorBrewer | 1.1-3 |
+| Biostrings | the Bioconductor release for the installed R |
+
+The tests in `t/` run with the Bioconda image `quay.io/biocontainers/mitosalt:1.1.1--hdfd78af_4`: LAST 1608, HISAT2 2.2.3, BBMap 39.26, bedtools 2.31.1, samtools 1.21, sambamba 1.0.1, and R 4.3.3 with Biostrings 2.70.1, plotrix 3.8.4 and RColorBrewer 1.1.3.
+
+`mismap_threshold` is compared with the `mismap` value that `last-split` writes for each alignment; LAST 1542, 1608 and 1650 all write it.
 
 ## Configuration
 
@@ -115,7 +136,7 @@ The last column tells whether the split read fragments are mapped in inverse ori
 
 clusterid, read names in cluster, breakpoint starts, breakpoint ends, length fragment mapping to start position, length fragment mapping to end position, number of reads supporting breakpoint, number of wildtype reads overlapping breakpoints, estimated heteroplasmy.
 
-The output is passed to a R script `delplot.R` which filters the predicted deletions/duplications based on their estimated heteroplasmy (ratio of mutated vs WT reads at a given breakpoint) and the final filtered data in tabular format (`indel` directory, `.tsv` suffix) along with a circular plot of the predicted deletions and duplications with a color code to represent the estimated heteroplasmy. The script also identifies potential repeat sequences at the boundary of breakpoint positions.
+The output is passed to a R script `delplot.R` which filters the predicted deletions/duplications based on their estimated heteroplasmy (percentage of mutated reads among mutated and WT reads at a given breakpoint; threshold `hplimit`, also a percentage, so the default 0.01 means 0.01%) and the final filtered data in tabular format (`indel` directory, `.tsv` suffix) along with a circular plot of the predicted deletions and duplications with a color code to represent the estimated heteroplasmy. The script also identifies potential repeat sequences at the boundary of breakpoint positions.
 
 The final output `.tsv` file (`indel` directory) contains the following columns
 
@@ -125,7 +146,7 @@ The final output `.tsv` file (`indel` directory) contains the following columns
 | `cluster.id` | Name of cluster grouping a set of reads with gapped alignments in a single deletion/duplication |
 | `alt.reads` | Number of reads supporting breakpoints within cluster |
 | `ref.reads` | Number of wildtype reads overlapping all the breakpoints within a cluster |
-| `heteroplasmy` | Estimated heteroplasmy |
+| `heteroplasmy` | Estimated heteroplasmy, in percent |
 | `del.start.range` | Range of start positions for all the breakpoints falling within a cluster (used to plot the deletions/duplications) |
 | `del.end.range` | Range of end positions for all the breakpoints falling within a cluster (used to plot the deletions/duplications) |
 | `del.size` | Size of deletion if the reads represent a deletion |

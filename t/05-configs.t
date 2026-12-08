@@ -17,9 +17,6 @@ sub tools {
   return \%tools;
 }
 
-TODO: {
-  local $TODO = 'config_mouse.txt has old LAST paths';
-  is_deeply tools('config_mouse.txt'), tools('config_human.txt'), 'mouse and human configs name the same tools';
-}
+is_deeply tools('config_mouse.txt'), tools('config_human.txt'), 'mouse and human configs name the same tools';
 
 done_testing;

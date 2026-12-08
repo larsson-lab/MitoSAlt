@@ -12,6 +12,10 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - `log/<study name>.log` is overwritten by each run instead of appended to; back it up before re-running with the same study name.
 - The scripts are now `MitoSAlt.pl` and `MitoSAlt_SE.pl`; `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` are removed.
 - The version is read from the `VERSION` file.
+- The `.tsv` `sample` column holds the sample name without `indel/`.
+- Cluster IDs are `cluster<start>_<end>`.
+- `evalue_threshold` is renamed `mismap_threshold`: it has always filtered on the LAST mismap probability. The old name still works, with a warning.
+- `sizelimit` is retired: it was never used. Configurations that still set it run, with a warning. `delplot.R` no longer takes it as an argument.
 
 ### Added
 - Exit codes: 0 success, 1 invalid input or configuration, 2 a pipeline step failed, 3 no MT reads or alignments left after a step (an input or reference problem, not a negative result).
@@ -30,11 +34,18 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - delplot.R is run with Rscript from the script directory; its messages go to the run log instead of `delplot.Rout`.
 - delplot.R stops with a message when an R package is missing, instead of installing packages during a run.
 - Output directories are created automatically.
+- README and configs: `hplimit` is a percentage (0.01 = 0.01%).
+- `.breakpoint` columns 6-7 hold the lengths of the two fragments kept for reads split in three.
+- `score_threshold` is also passed to `lastal` (`-e`) instead of a fixed 80, and must be a whole number.
+- `delplot.R` checks the number and types of its arguments and prints its usage, so a call in the old argument order stops.
+- `setup.sh` installs Biostrings (new step `BIOSTRINGS`), which `delplot.R` needs; the README lists the R packages.
+- README: the tool versions `setup.sh` installs and the versions the tests run with.
+- `setup.sh` installs the tool versions the tests run with: HISAT2 2.2.3 (now compiled), BBMap 39.26, bedtools 2.31.1, samtools 1.21, sambamba 1.0.1, plotrix 3.8-4, RColorBrewer 1.1-3. LAST stays at 1650. HISAT2 index building no longer needs a `python` command.
 
 ### Fixed
 - Writing and reading of `.breakpoint`, `.bed`, `.cluster`, the temporary files and the summary are checked, so a full disk or read error stops the run instead of leaving truncated files. The summary is written to a temporary file and renamed. Commands whose output is read directly (read naming detection, the MT alignment count) are checked with `pipefail` too.
 - BBMap `reformat` (enriched mode) runs with `eoom`, so a Java out-of-memory error during the run exits non-zero instead of possibly leaving a truncated FASTQ.
-- Read naming (paired `/1`, `/2` or unpaired) is detected from the last line of `tab/<study name>.tab.gz`; the run stops when that line is not an alignment row, instead of possibly parsing read names the wrong way.
+- Read naming (paired `/1`, `/2` or unpaired) is detected from the first alignment row of `tab/<study name>.tab.gz`, instead of its last line, which could be a comment; the run stops when that row has fewer than 12 columns.
 - The copy number step (cn_mt) stops with a message when no random regions are generated from `gsize` (exit code 2), when there are no nuclear reads in them, e.g. for MT-only input (exit code 3), or when `sambamba depth window` writes no coverage rows (exit code 2). Previously `bedtools groupby` reported the missing input but exited 0, so a line was silently missing from `.cnmt.txt`.
 - delplot.R stops when clusters have no reads in the `.breakpoint` file, instead of writing a header-only `.tsv` that looks like a negative result.
 - A `plot/<study name>.pdf` from an earlier run is removed before plotting, so it cannot be mistaken for this run's result.
@@ -42,3 +53,5 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - Host shell startup files given in `BASH_ENV`/`ENV` (e.g. an lmod setup passed through by Singularity) are no longer run for every command.
 - `insall.packages` typo in delplot.R.
 - README: script names, the `hsindex` key, the `lastdb` path, the alignment table file name and the `.tsv` column names now match the code.
+- `config_mouse.txt` points to the current LAST paths.
+- Start and end cluster numbers that joined to the same ID no longer merge two events into one.

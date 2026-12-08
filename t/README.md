@@ -33,8 +33,8 @@ KEEP=1 prove -v t/30-full.t
 | `10-config.t` | Bad input or configuration stops with exit code 1 and a clear message | Perl | 1 s |
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
-| `22-settings.t` | How `hplimit` and `evalue_threshold` filter today | bedtools; R packages as above | 5 s |
-| `23-outputs.t` | The `sample` column and the fragment lengths in `.breakpoint` | bedtools; R packages as above | 2 s |
+| `22-settings.t` | How `hplimit` and `mismap_threshold` filter; the old name `evalue_threshold` and the retired `sizelimit` are still accepted | bedtools; R packages as above | 5 s |
+| `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, the header-only TSV of a sample without events, and `delplot.R` arguments in the old order | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
 
@@ -84,7 +84,7 @@ rate those qualities give. The percentage is the share of molecules carrying the
 | `close120` | deletion 3200-3319 (120 bp), 20% | del 3200-3319 | Same, at the size where reads no longer span both breakpoints |
 | `wrap` | deletion 16400-150, across position 1 | dup 151-16399 | An event containing the heavy-strand origin (OriH) is reported as a duplication of the rest of the genome |
 | `dup` | tandem duplication 2000-3000, 15% | dup 1999-2999 | Duplications |
-| `big` | deletion 5800-16000 (10.2 kb), 15% | del 5800-16000 | Larger than `sizelimit` but outside both origins |
+| `big` | deletion 5800-16000 (10.2 kb), 15% | del 5800-16000 | Larger than 10 kb but outside both origins |
 
 `single_se.tab.gz` is `single` run with `MitoSAlt_SE.pl` on read 1 only.
 
@@ -109,19 +109,6 @@ When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line 
 | TODO | Where | Today |
 |---|---|---|
 | `reference reads undercounted when both breakpoints lie within one read` | `close50` in `20-idel.t` | Heteroplasmy is 26% for 20% added |
-| `cluster IDs collide` | `25-cluster-ids.t` | Start/end clusters (46, 122) and (461, 22) both get the ID `cluster46122`, so two events are merged into one false event |
-| `sample column holds indel/<sample>` | `23-outputs.t` | `indel/single` instead of `single` |
-| `.breakpoint lengths are from the three fragments` | `23-outputs.t` | For a read split in three, columns 6-7 are 40 and 50 (the first two fragments), not 50 and 61 (the two kept) |
-| `config_mouse.txt has old LAST paths` | `05-configs.t` | `bin/last/src/lastal` instead of `bin/last/bin/lastal` |
-
-Some checks describe current behaviour that may change on purpose. If it does, update the check:
-
-- `15-exit-codes.t` expects exit 2 when the last line of the tab file is not an alignment. If
-  read names are detected from the first alignment row instead, that case should run normally.
-- `22-settings.t` expects `hplimit` to be a percentage (30 drops a 20% event) and
-  `evalue_threshold` to be compared with the LAST `mismap` value.
-- `20-idel.t` expects the 10.2 kb deletion in `big` to stay a deletion, since `sizelimit` is not
-  used today.
 
 ## Making the data again
 

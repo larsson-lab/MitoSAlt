@@ -1,5 +1,5 @@
-# Cluster IDs join the start and end cluster numbers without a separator, so start/end
-# clusters (46, 122) and (461, 22) both become "cluster46122" and their reads are merged.
+# Start/end clusters (46, 122) and (461, 22) would both become "cluster46122" if the
+# cluster numbers were joined without a separator, and their reads would be merged.
 use strict;
 use warnings;
 use Test::More;
@@ -43,10 +43,7 @@ is $rc, 0, 'exit 0' or diag $out;
 
 my @events = map { "$_->{'final.start'}-$_->{'final.end'} ($_->{'alt.reads'} reads)" }
              sort { $a->{'final.start'} <=> $b->{'final.start'} } @{read_tsv("$dir/indel/clusters.tsv")};
-TODO: {
-  local $TODO = 'cluster IDs collide';
-  is_deeply \@events, ['6261-11820 (5 reads)', '10411-10820 (5 reads)'], 'two events, five reads each'
-    or diag "called: @events";
-}
+is_deeply \@events, ['6261-11820 (5 reads)', '10411-10820 (5 reads)'], 'two events, five reads each'
+  or diag "called: @events";
 
 done_testing;

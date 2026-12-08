@@ -22,26 +22,32 @@ suppressPackageStartupMessages({
 
 #Let's read the parameters and see what you put there!
 args <- commandArgs(trailingOnly = TRUE)
-if(length(args)<12){stop("delplot.R expects at least 12 arguments, got ",length(args),call.=FALSE)}
+usage<-"usage: Rscript delplot.R <msize> <orihs> <orihe> <orils> <orile> <.cluster file> <.breakpoint file> <study name> <hplimit> <MT fasta> <flank> [plot dir] [tsv dir]"
+if(length(args)<11 || length(args)>13){stop("delplot.R expects 11 to 13 arguments, got ",length(args),"\n",usage,call.=FALSE)}
+#ARGUMENTS ARE POSITIONAL, SO A SHIFTED CALL SHOWS UP AS A WRONG TYPE
+num.args<-c(msize=1,orihs=2,orihe=3,orils=4,orile=5,hplimit=9,flank=11)
+not.num<-names(num.args)[is.na(suppressWarnings(as.numeric(args[num.args])))]
+if(length(not.num)){stop("Arguments must be numbers: ",paste0(not.num," (argument ",num.args[not.num],") = '",args[num.args[not.num]],"'",collapse=", "),"\n",usage,call.=FALSE)}
+file.args<-c(cluster=6,breakpoint=7,fasta=10)
+for(a in names(file.args)){
+    f<-args[file.args[a]]
+    if(!file.exists(f)){stop("Input file not found: ",f," (argument ",file.args[a],", ",a,")\n",usage,call.=FALSE)}
+}
+if(!grepl("\\.cluster$",args[6]) || !grepl("\\.breakpoint$",args[7])){stop("Arguments 6 and 7 must be the .cluster and .breakpoint files, got '",args[6],"' and '",args[7],"'\n",usage,call.=FALSE)}
 
 mlength<-as.numeric(args[1])
 ohs<-as.numeric(args[2])
 ohe<-as.numeric(args[3])
 ols<-as.numeric(args[4])
 ole<-as.numeric(args[5])
-del.limit<-as.numeric(args[6])
-clsfile<-args[7]
-bpfile<-args[8]
-filename<-args[9]
-hp.limit<-as.numeric(args[10])
-genome.file<-args[11]
-flank<-as.numeric(args[12])
-plot.dir<-if(length(args)>=13) args[13] else "plot"
-tsv.dir<-if(length(args)>=14) args[14] else "indel"
-
-for(f in c(clsfile,bpfile,genome.file)){
-    if(!file.exists(f)){stop("Input file not found: ",f,call.=FALSE)}
-}
+clsfile<-args[6]
+bpfile<-args[7]
+filename<-args[8]
+hp.limit<-as.numeric(args[9])
+genome.file<-args[10]
+flank<-as.numeric(args[11])
+plot.dir<-if(length(args)>=12) args[12] else "plot"
+tsv.dir<-if(length(args)>=13) args[13] else "indel"
 
 #PARAMETERS TO IDENTIFY FLANKING SEQUENCES
 mt.fa = paste(readDNAStringSet(genome.file))
@@ -206,7 +212,7 @@ if(file.info(clsfile)$size>0){
     res <- read.delim(clsfile, header=FALSE,stringsAsFactors=F)
     colnames(res)<-c("cluster","read","del.start","del.end","lfstart","lfend","nread","tread","perc")
     res<-res[!is.na(res$cluster),]
-    res$sample <- gsub(".cluster","",clsfile)
+    res$sample <- filename
     res$del.start.median <- apply(res,1,function(x){median(as.numeric(unlist(strsplit(as.character(x[3]),","))))})
     res$del.end.median <- apply(res,1,function(x){median(as.numeric(unlist(strsplit(as.character(x[4]),","))))})
     res$del.start.min <- apply(res,1,function(x){min(as.numeric(unlist(strsplit(as.character(x[3]),","))))})
@@ -465,7 +471,6 @@ if(!tsv.written){
 #ohe<-191
 #ols<-5734
 #ole<-5759
-#del.limit<-10000
 #clsfile<-"D.cluster"
 #bpfile<-"D.breakpoint"
 #filename<-"test_a"

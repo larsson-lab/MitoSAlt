@@ -147,8 +147,18 @@ while (<CONFIG>) {
 }
 close(CONFIG) or abort(1,"Cannot read configuration file $config_file: $!");
 
+#OLD NAME OF mismap_threshold, KEPT SO EXISTING CONFIGURATIONS RUN
+if(defined $User_Preferences->{evalue_threshold}){
+  abort(1,"$config_file sets both mismap_threshold and its old name evalue_threshold, keep only mismap_threshold") if defined $User_Preferences->{mismap_threshold};
+  warn "Key 'evalue_threshold' is deprecated, use 'mismap_threshold': the value is compared with the LAST mismap probability\n";
+  $User_Preferences->{mismap_threshold} = delete $User_Preferences->{evalue_threshold};
+}
+
+#RETIRED KEY, ACCEPTED SO EXISTING CONFIGURATIONS RUN
+warn "Key 'sizelimit' is not used and is ignored\n" if defined delete $User_Preferences->{sizelimit};
+
 my @step_keys = qw(dna enriched nu_mt rmtmp o_mt i_del cn_mt);
-my @param_keys = qw(threads refchr msize exclude orihs orihe orils orile score_threshold evalue_threshold split_length paired_distance deletion_threshold_min deletion_threshold_max breakthreshold cluster_threshold breakspan sizelimit hplimit flank split_distance_threshold);
+my @param_keys = qw(threads refchr msize exclude orihs orihe orils orile score_threshold mismap_threshold split_length paired_distance deletion_threshold_min deletion_threshold_max breakthreshold cluster_threshold breakspan hplimit flank split_distance_threshold);
 my @missing = grep {!defined $User_Preferences->{$_} || $User_Preferences->{$_} eq ''} (@step_keys,@param_keys);
 abort(1,"Missing keys in $config_file: @missing") if @missing;
 for my $key (@step_keys){
@@ -157,6 +167,8 @@ for my $key (@step_keys){
 #NON-NUMERIC VALUES WOULD BE USED AS 0 OR A NUMERIC PREFIX WITHOUT AN ERROR
 my @not_numeric = grep {$_ ne 'refchr' && $User_Preferences->{$_} !~ /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/} @param_keys;
 abort(1,"Keys in $config_file must be numbers: ".join(", ",map {"$_ = '$User_Preferences->{$_}'"} @not_numeric)) if @not_numeric;
+#ALSO THE MINIMUM SCORE OF lastal (-e), WHICH TAKES A WHOLE NUMBER
+abort(1,"Key 'score_threshold' in $config_file must be a whole number, got '$User_Preferences->{score_threshold}'") unless $User_Preferences->{score_threshold} =~ /^[1-9]\d*$/;
 
 #PROGRAMS
 my $hisat2 = $User_Preferences->{hisat2};
@@ -203,7 +215,7 @@ my $hash;
 
 #SCORING AND FILTERING FEATURES
 my $score_threshold = $User_Preferences->{score_threshold};
-my $evalue_threshold = $User_Preferences->{evalue_threshold};
+my $mismap_threshold = $User_Preferences->{mismap_threshold};
 my $split_length = $User_Preferences->{split_length};
 my $paired_distance = $User_Preferences->{paired_distance};
 my $deletion_threshold_min = $User_Preferences->{deletion_threshold_min};
@@ -211,7 +223,6 @@ my $deletion_threshold_max = $User_Preferences->{deletion_threshold_max};
 my $breakthreshold = $User_Preferences->{breakthreshold};
 my $cluster_threshold =  $User_Preferences->{cluster_threshold};
 my $breakspan = $User_Preferences->{breakspan};
-my $sizelimit = $User_Preferences->{sizelimit};
 my $hplimit = $User_Preferences->{hplimit};
 my $flank = $User_Preferences->{flank};
 my $split_distance_threshold = $User_Preferences->{split_distance_threshold};
@@ -299,7 +310,7 @@ if($nu_mt eq 'yes' && $enriched eq 'no'){
 if($nu_mt eq 'yes' && $o_mt eq 'yes' && $enriched eq 'no'){
   #REMAP ON MT GENOME
   print scalar(localtime).": Map to MT genome\n";
-  run("$lastal -Q1 -e80 -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
+  run("$lastal -Q1 -e$score_threshold -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
   run("$mfcv sam -d tmp_$tag.maf|$samtools view -@ $threads -bt $mtfaindex -|$samtools sort -@ $threads -o bam/$tag.bam -");
   run("$samtools index bam/$tag.bam");
   check_mt_bam();
@@ -321,7 +332,7 @@ if($nu_mt eq 'no' && $o_mt eq 'yes' && $enriched eq 'yes'){
   print scalar(localtime).": Map to MT genome\n";
   run("$reformat in=$p1 in2=$p2 out=tmp_$tag.fq overwrite=true addslash=t trimreaddescription=t spaceslash=f -Xmx${javamem}g eoom");
   abort(3,"No reads after reformatting the input FASTQ files, tmp_$tag.fq is empty") unless -s "tmp_$tag.fq";
-  run("$lastal -Q1 -e80 -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
+  run("$lastal -Q1 -e$score_threshold -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
   run("$mfcv sam -d tmp_$tag.maf|$samtools view -@ $threads -bt $mtfaindex -|$samtools sort -@ $threads -o bam/$tag.bam -");
   run("$samtools index bam/$tag.bam");
   check_mt_bam();
@@ -359,7 +370,7 @@ if($i_del eq 'yes'){
   my $check_paired = &check_paired($infile);
   print scalar(localtime).": Build split read hash\n";
     $hash = &build_hash($infile,$check_paired);
-  abort(3,"No alignments in $infile passed the score and e-value thresholds") unless $hash && %$hash;
+  abort(3,"No alignments in $infile passed the score and mismap thresholds") unless $hash && %$hash;
   &remove_duplicates();
 
   print scalar(localtime).": Generate non-split read BED\n";
@@ -382,7 +393,7 @@ if($i_del eq 'yes'){
   my $tsvfile = "indel/$tag.tsv";
   #A PLOT FROM AN EARLIER RUN WOULD OTHERWISE REMAIN WHEN THIS RUN FINDS NO EVENTS
   unlink $tsvfile,"plot/$tag.pdf";
-  run("Rscript '$Bin/delplot.R' $msize $orihs $orihe $orils $orile $sizelimit indel/$tag.cluster indel/$tag.breakpoint $tag $hplimit $MT_fasta $flank");
+  run("Rscript '$Bin/delplot.R' $msize $orihs $orihe $orils $orile indel/$tag.cluster indel/$tag.breakpoint $tag $hplimit $MT_fasta $flank");
   abort(2,"delplot.R did not write $tsvfile") unless -s $tsvfile;
   $summary{events_reported} = count_lines($tsvfile) - 1;
 }
@@ -420,19 +431,14 @@ sub mt_mean_depth{
 }
 
 sub check_paired{
-  my $check_paired = 0;
   my $path = shift;
-  my $line = capture("zcat $path|tail -n 1");
+  #PAIRED (/1, /2) OR UNPAIRED READ NAMES ARE DETECTED FROM THE FIRST ALIGNMENT ROW; AWK READS TO THE END SO PIPEFAIL SEES NO SIGPIPE FROM ZCAT
+  my $line = capture("zcat $path|awk '!/^#/ && NF && !n++'");
+  abort(3,"No alignments in $path") unless $line =~ /\S/;
+  chomp($line);
   my @elements = split(/\t/, $line);
-  #PAIRED (/1, /2) OR UNPAIRED READ NAMES ARE DETECTED FROM THE LAST LINE ONLY, SO IT MUST BE AN ALIGNMENT ROW
-  if($line =~ /^#/ || $line !~ /\S/){
-    my $rows = capture("zcat $path|awk '!/^#/{n++} END{print n+0}'");
-    abort(3,"No alignments in $path") unless $rows > 0;
-  }
-  abort(2,"Cannot detect paired or unpaired read names: the last line of $path is not an alignment row") if $line =~ /^#/ || @elements < 12;
-
-  $check_paired = 1 if $elements[6]=~m/\/.$/;
-  return $check_paired;
+  abort(2,"Cannot detect paired or unpaired read names: the first alignment row of $path has ".scalar(@elements)." columns, expected at least 12") if @elements < 12;
+  return $elements[6]=~m/\/.$/ ? 1 : 0;
 }
 
 sub build_hash{
@@ -473,23 +479,23 @@ sub build_hash{
     }
 
     my $strand = $elements[9];
-    my $evalue = $elements[12];
-    $evalue=~s/.*\=//;
+    my $mismap = $elements[12];
+    $mismap=~s/.*\=//;
     next if exists $check_hash->{$id}->{$start.$length};
     $check_hash->{$id}->{$start.$length}++;
     $mate = 2 if $mate > 1;
     #print "$id\t$mate\t$start\t$end\t$strand\t$len\t$score\t$eval\n"; 
 
-    #FILTER BY SCORE AND MAP EVALUE
+    #FILTER BY SCORE AND MISMAP PROBABILITY
     next if $score < $score_threshold;
-    next if $evalue > $evalue_threshold;
+    next if $mismap > $mismap_threshold;
     
     push(@{$hash->{$id}->{$mate}->{starts}},$start);
     push(@{$hash->{$id}->{$mate}->{ends}},$end);
     push(@{$hash->{$id}->{$mate}->{rstarts}},$read_start);
     push(@{$hash->{$id}->{$mate}->{strands}},$strand);
     push(@{$hash->{$id}->{$mate}->{scores}},$score);
-    push(@{$hash->{$id}->{$mate}->{evalue}},$evalue);
+    push(@{$hash->{$id}->{$mate}->{mismap}},$mismap);
     push(@{$hash->{$id}->{$mate}->{lengths}},$length);
   }
   undef $check_hash;
@@ -794,7 +800,7 @@ sub process_hash1{
         #$end = $len[3];
         #$size = $len[4];
 
-        print BP "$refchr\t$name\t$size\t$start\t$end\t$read_lengths[0]\t$read_lengths[1]\t$paired_support\t$distance_paired_support\t$read_check\n";
+        print BP "$refchr\t$name\t$size\t$start\t$end\t$read_lengthsN[0]\t$read_lengthsN[1]\t$paired_support\t$distance_paired_support\t$read_check\n";
         print BPS "$refchr\t$start\t$start\t$name\t0\t+\n" if $read_check eq 'no';
         print BPS "$refchr\t$start\t$start\t$name\t0\t-\n" if $read_check eq 'yes';
         print BPE "$refchr\t$end\t$end\t$name\t0\t+\n" if $read_check eq 'no';
@@ -1114,7 +1120,7 @@ sub get_cluster{
     next unless exists $bpe_hash->{$readid};
     my $clusterids = $bps_hash->{$readid};
     my $clusteride = $bpe_hash->{$readid};
-    my $clusterid="cluster".$clusterids.$clusteride;
+    my $clusterid="cluster".$clusterids."_".$clusteride;
     $clusterhash->{$clusterid}->{$readid} = $delhash->{$readid};
   }
   return $clusterhash;

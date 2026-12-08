@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 ROOT=$(pwd -P)
 THREADS=${THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}
-STEPS="HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB"
+STEPS="HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB BIOSTRINGS"
 for step in $STEPS; do
   if [[ -z ${!step:-} ]]; then printf -v "$step" '%s' yes; fi
 done
@@ -15,11 +15,11 @@ usage() {
   cat <<'EOF'
 Usage: ./setup.sh [--threads N] [--species human|mouse|both|none]
                   [--skip STEP] [--interactive] [--dry-run] [--help]
-Defaults: all tools, both genomes and indexes, both R packages;
+Defaults: all tools, both genomes and indexes, all R packages;
           CPU count for threads; preserve existing results.
 Environment overrides: THREADS and any step below (yes/no).
 Steps: HISAT BEDTOOLS BBMAP LAST SAMTOOL SAMBAMBA UCSC
-       HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB
+       HUMAN HINDEX MOUSE MINDEX PLOTRIX RCB BIOSTRINGS
 FOLDER=no is retained for compatibility; FOLDER=yes is rejected
 because deleting analysis results is unsafe. Clean manually if needed.
 Existing tool directories are reused; remove individual tools manually
@@ -85,9 +85,9 @@ for pair in HISAT:hisat2 BEDTOOLS:bedtools2 BBMAP:bbmap LAST:last SAMTOOL:samtoo
 done
 
 #SOFTWARES
-HISAT2_URL=ftp://ftp.ccb.jhu.edu/pub/infphilo/hisat2/downloads/hisat2-2.1.0-Linux_x86_64.zip
-HISAT2_V=hisat2-2.1.0
-BBMAP_URL=https://downloads.sourceforge.net/project/bbmap/BBMap_38.05.tar.gz
+HISAT2_URL=https://github.com/DaehwanKimLab/hisat2/archive/refs/tags/v2.2.3.tar.gz
+HISAT2_V=hisat2-2.2.3
+BBMAP_URL=https://downloads.sourceforge.net/project/bbmap/BBMap_39.26.tar.gz
 BBMAP_V=bbmap
 #LAST_URL=http://last.cbrc.jp/last-941.zip
 #LAST_V=last-941
@@ -95,11 +95,11 @@ LAST_URL=https://gitlab.com/mcfrith/last/-/archive/1650/last-1650.tar.gz
 LAST_V=last-1650
 
 #BAM BED PROCESSING
-BEDTOOLS2_URL=https://github.com/arq5x/bedtools2/releases/download/v2.27.1/bedtools-2.27.1.tar.gz
+BEDTOOLS2_URL=https://github.com/arq5x/bedtools2/releases/download/v2.31.1/bedtools-2.31.1.tar.gz
 BEDTOOLS2_V=bedtools2
-SAMTOOLS_URL=https://downloads.sourceforge.net/project/samtools/samtools/1.8/samtools-1.8.tar.bz2
-SAMTOOLS_V=samtools-1.8
-SAMBAMBA_URL=https://github.com/biod/sambamba/releases/download/v0.6.8/sambamba-0.6.8-linux-static.gz
+SAMTOOLS_URL=https://github.com/samtools/samtools/releases/download/1.21/samtools-1.21.tar.bz2
+SAMTOOLS_V=samtools-1.21
+SAMBAMBA_URL=https://github.com/biod/sambamba/releases/download/v1.0.1/sambamba-1.0.1-linux-amd64-static.gz
 SAMBAMBA_V=sambamba
 
 #UCSC
@@ -111,10 +111,12 @@ FASZ_URL=http://hgdownload.soe.ucsc.edu/admin/exe/linux.x86_64.v369/faSize
 FASZ_V=faSize
 
 #R PACKAGES
-PLOTRIX_URL=https://cran.r-project.org/src/contrib/Archive/plotrix/plotrix_3.7-3.tar.gz
-PLOTRIX_V=plotrix_3.7-3.tar.gz
-RCB_URL=https://cran.r-project.org/src/contrib/Archive/RColorBrewer/RColorBrewer_1.0-5.tar.gz
-RCB_V=RColorBrewer_1.0-5.tar.gz
+PLOTRIX_URL=https://cran.r-project.org/src/contrib/Archive/plotrix/plotrix_3.8-4.tar.gz
+PLOTRIX_V=plotrix_3.8-4.tar.gz
+#CRAN MOVES A RELEASE TO Archive/ WHEN A NEWER ONE COMES OUT
+RCB_URL=https://cran.r-project.org/src/contrib/RColorBrewer_1.1-3.tar.gz
+RCB_ARCHIVE_URL=https://cran.r-project.org/src/contrib/Archive/RColorBrewer/RColorBrewer_1.1-3.tar.gz
+RCB_V=RColorBrewer_1.1-3.tar.gz
 
 #GENOME DATA
 HG19_URL=https://www.dropbox.com/s/e1xwzye9hieewxz/human_g1k_v37.fasta.gz
@@ -132,8 +134,11 @@ M38S_V=mm10.size
 log "Installing Hisat2"
 if [ "$HISAT" == "yes" ]; then
 wget -O "$TMPFILE" "$HISAT2_URL"
-unzip -d "$ROOT" "$TMPFILE"
+tar xzf "$TMPFILE" -C "$ROOT"
 rm "$TMPFILE"
+make -j "$THREADS" -C "$HISAT2_V"
+#THESE WRAPPERS CALL "python", WHICH MANY SYSTEMS NO LONGER PROVIDE
+sed -i '1s|^#!/usr/bin/env python$|#!/usr/bin/env python3|' "$HISAT2_V"/hisat2-build "$HISAT2_V"/hisat2-inspect
 mv "$HISAT2_V" bin/hisat2
 fi
 
@@ -251,8 +256,16 @@ fi
 
 #INSTALL RCOLORBREWER
 if [ "$RCB" == "yes" ]; then
-  wget -O "$WORK/$RCB_V" "$RCB_URL"
+  wget -O "$WORK/$RCB_V" "$RCB_URL" || wget -O "$WORK/$RCB_V" "$RCB_ARCHIVE_URL"
   R CMD INSTALL -l bin "$WORK/$RCB_V"
+fi
+
+#INSTALL BIOSTRINGS: BIOCONDUCTOR RELEASES ARE TIED TO R VERSIONS, SO BIOCMANAGER PICKS THE ONE FOR THIS R
+if [ "$BIOSTRINGS" == "yes" ]; then
+  Rscript -e 'install.packages("BiocManager", lib = "bin", repos = "https://cloud.r-project.org")' \
+          -e '.libPaths(c("bin", .libPaths())); BiocManager::install("Biostrings", lib = "bin", update = FALSE, ask = FALSE)'
+  #install.packages ONLY WARNS WHEN AN INSTALL FAILS
+  Rscript -e '.libPaths(c("bin", .libPaths())); library(Biostrings)' >/dev/null || die 'Biostrings installation failed, see log/setup.log'
 fi
 
 log "Setup finished!"
