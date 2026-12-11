@@ -7,145 +7,171 @@
 ```
 
 Written by Swaraj Basu, Xie Xie
-Last updated May 24, 2021
 
 ## Citation
 
-MitoSAlt is free to use. If its use leads to a publication, please cite it!
+MitoSAlt is free to use. If its use leads to a publication, please cite:
+
+> Basu S, Xie X, Uhler JP, Hedberg-Oldfors C, Milenkovic D, Baris OR, Kimoloi S, Matic S, Stewart JB, Larsson NG, Wiesner RJ, Oldfors A, Gustafsson CM, Falkenberg M, Larsson E. Accurate mapping of mitochondrial DNA deletions and duplications using deep sequencing. *PLoS Genet* 16(12): e1009242 (2020). https://doi.org/10.1371/journal.pgen.1009242
 
 ## License
 
 The MitoSAlt package is open source and licensed under MIT License.
 
-## Release updates
-
-Improved detection of split reads which span the origin of replication as well as contain a deletion/duplication.
-
 ## Objective
 
-MitoSAlt is a PERL script written to identify breakpoints supporting deletions and duplications in the human and mouse mitochondrial genome. The pipeline can be applied on mitochondrial genomes of other species as well as any circular genome.
+MitoSAlt is a Perl script written to identify breakpoints supporting deletions and duplications in the human and mouse mitochondrial genome. The pipeline can be applied on mitochondrial genomes of other species as well as any circular genome.
 
 ## Installation
 
-MitoSAlt runs on a linux distribution and requires Perl and R which are usually preinstalled. MitoSAlt uses several external softwares which are seamlessly installed in the MitoSAlt directory by running the `setup.sh` script.
+MitoSAlt runs on Linux and requires Perl, R and several external tools, listed with the versions MitoSAlt is tested with in `environment.yml`.
 
-Clone this repository and run:
+The recommended way to run MitoSAlt is in a container, for example using the public BioContainers image of the [Bioconda package](https://bioconda.github.io/recipes/mitosalt/README.html), pinned to an image tag from the package page, or an image of your own with the tools from `environment.yml`. For a newer MitoSAlt version that is not yet on Bioconda, run a checkout of this repository (the latest release tag, or `devel`) in the image:
+
+```bash
+git clone https://github.com/larsson-lab/MitoSAlt.git && cd MitoSAlt && git checkout <release tag or devel>
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/mitosalt -w /mitosalt \
+  quay.io/biocontainers/mitosalt:<image tag> <command>
+```
+
+Here `<command>` is any command below, such as `./setup.sh` or `perl MitoSAlt.pl ...`, and input files outside the repository need their own mount.
+
+For an installation on the system, a package manager such as conda, micromamba or pixi is the easiest way: it resolves all dependencies from `environment.yml`:
+
+```bash
+conda env create -f environment.yml
+conda activate mitosalt
+```
+
+Installing the tools manually on the system is the least recommended way: building them from source needs further dependencies, such as a C/C++ compiler and development headers. Put them on `PATH`, or set their paths in the `#TOOLS` section of the configuration file.
+
+The reference genomes and their indexes are installed in the MitoSAlt directory by the `setup.sh` script. In the repository, in the container or with the tools installed, run:
 
 ```bash
 ./setup.sh
 ```
 
-The installer is non-interactive by default and installs both reference genomes, their indexes, tools and R packages. It detects the number of online CPUs and preserves existing analysis directories. Existing tool directories are reused; genome and index steps are rerun when selected. The prebuilt tools (sambamba and the UCSC utilities) require Linux x86-64; HISAT2, LAST, samtools and bedtools are compiled and need a C/C++ compiler, `make`, Python 3 and the zlib, bzip2, lzma, ncurses and curl headers. BBMap needs Java. The R packages are plotrix and RColorBrewer from CRAN, and Biostrings from Bioconductor; BiocManager installs the Biostrings release that matches the installed R. Biostrings is compiled from source and needs a C compiler and the zlib headers (`zlib1g-dev` on Debian/Ubuntu, `zlib-devel` on RHEL/Fedora). With `--skip BIOSTRINGS`, install it yourself, e.g. `apt install r-bioc-biostrings` or `BiocManager::install("Biostrings")`.
+The installer is non-interactive by default and installs both reference genomes and their indexes. It detects the number of online CPUs and preserves existing analysis directories. Genome and index steps are rerun when selected.
 
 ```bash
 ./setup.sh --dry-run                 # inspect the plan without installing
 ./setup.sh --threads 8 --species human
 ./setup.sh --species mouse
-./setup.sh --species none            # tools and R packages only
 ./setup.sh --skip HINDEX --skip MINDEX
 THREADS=4 ./setup.sh
 ./setup.sh --interactive             # Enter accepts each displayed default
 ./setup.sh --help
 ```
 
-Individual installation steps can be disabled with environment variables (e.g. `HISAT=no`) or `--skip STEP`. Skipped prerequisites must already be installed in the expected locations. The setup thread count does not change the runtime configuration files. Setup logs are appended to `setup.log`.
-
-If the system GCC compiler version is older than 4.7 then there might be issues compiling samtools and last. Please upgrade your GCC to a newer version. For example in CentOS 6, a workaround can be running the following commands
-
-```bash
-cat /etc/centos-release
-gcc --version
-sudo yum install centos-release-scl
-sudo yum install devtoolset-3-toolchain
-```
-
-and then before running the `setup.sh` script run the following command and check the updated GCC version
-
-```bash
-scl enable devtoolset-3 bash
-gcc --version
-```
-
-### Tool versions
-
-`setup.sh` installs these versions:
-
-| Tool | Version |
-|---|---|
-| HISAT2 | 2.2.3 |
-| LAST | 1650 |
-| BBMap | 39.26 |
-| bedtools | 2.31.1 |
-| samtools | 1.21 |
-| sambamba | 1.0.1 |
-| UCSC `bedGraphToBigWig`, `faSomeRecords`, `faSize` | v369 |
-| plotrix | 3.8-4 |
-| RColorBrewer | 1.1-3 |
-| Biostrings | the Bioconductor release for the installed R |
-
-The tests in `t/` run with the Bioconda image `quay.io/biocontainers/mitosalt:1.1.1--hdfd78af_4`: LAST 1608, HISAT2 2.2.3, BBMap 39.26, bedtools 2.31.1, samtools 1.21, sambamba 1.0.1, and R 4.3.3 with Biostrings 2.70.1, plotrix 3.8.4 and RColorBrewer 1.1.3.
-
-`mismap_threshold` is compared with the `mismap` value that `last-split` writes for each alignment; LAST 1542, 1608 and 1650 all write it.
+Individual installation steps can be disabled with environment variables (e.g. `HINDEX=no`) or `--skip STEP`. Skipped prerequisites must already be in `genome/`. The setup thread count does not change the runtime configuration files. Setup logs are appended to `log/setup.log`.
 
 ## Configuration
 
-The main MitoSAlt script is `MitoSAlt.pl` (`MitoSAlt_SE.pl` for single end sequencing). The previous names `MitoSAlt1.1.1.pl` and `MitoSAlt_SE1.1.1.pl` were removed in 1.1.2. The version is in the `VERSION` file and is printed by `perl MitoSAlt.pl --version`. It is dependent on a configuration file (`config_<organism>.txt`) to obtain the path of all programs it will use along with the parameters to classify deletions and duplications. The software paths are set by default to the `bin` directory in the MitoSAlt folder (where `setup.sh` installs all programs) and the `genome` directory for the human/mouse nuclear and mitochondrial genome. MitoSAlt has pre-defined configuration files for the human and mouse genomes. If the end user wants to test the software on sequencing data from another organism then the nuclear+mitochondria genome and only the mitochondria genome as separate fasta format files must be kept in the `genome` directory followed by indexing using the commands below:
+`MitoSAlt.pl` (paired end) and `MitoSAlt_SE.pl` (single end) read a configuration file with:
 
-```bash
-# For hsindex in the configuration file
-bin/hisat2/hisat2-build -p <threads> genome/<Nuclear + mitochondria fasta file> genome/<tag for index>
+- `#TOOLS`: the tools to run. By default these are tool names, found in `PATH` when the environment is active.
+- `#DATABASES`: the reference sequences and indexes in `genome/`.
+- The MT features, scoring and filtering parameters and steps, each explained in a comment in the file.
 
-# For lastindex in the configuration file
-bin/last/bin/lastdb -uNEAR genome/<mitochondria fasta file> genome/<tag for index>
+The version is in the `VERSION` file and is printed by `perl MitoSAlt.pl --version`.
 
-# For faindex in the configuration file
-bin/samtools/samtools faidx genome/<Nuclear + mitochondria fasta file>
+### Supported species
 
-# For mtfaindex in the configuration file
-bin/samtools/samtools faidx genome/<mitochondria fasta file>
-```
+`config_human.txt` (hg19, 1000 Genomes) and `config_mouse.txt` (GRCm38.p6) come with MitoSAlt and point to the files `setup.sh` installs in `genome/`.
 
-The genome size must be updated for the new organism. Further the parameters `orihs`, `orihe`, `orils` and `orile` representing the start/end of the heavy and the light strand origin need to be specified. The values can be 0 if it is not known for the organism to be used.
+### Adding a species
+
+MitoSAlt can be used on the MT genome of other species, or on any circular genome. Start from a copy of a shipped configuration file:
+
+1. Put two FASTA files in `genome/`: the nuclear + MT genome, and the MT genome alone.
+2. Build the indexes:
+
+   ```bash
+   hisat2-build -p <threads> genome/<nuclear+MT>.fasta genome/<tag>   # hsindex
+   samtools faidx genome/<nuclear+MT>.fasta                           # faindex
+   lastdb -uNEAR genome/<MT tag> genome/<MT>.fasta                    # lastindex
+   samtools faidx genome/<MT>.fasta                                   # mtfaindex
+   ```
+
+3. Write the `gsize` file: the nuclear contigs and their lengths, one per line, without the MT contig, e.g. from `faSize -detailed genome/<nuclear+MT>.fasta`.
+4. In the configuration file, set the `#DATABASES` entries (and `MT_fasta`) to these files, and the MT features:
+   - `refchr`: the name of the MT contig in the nuclear + MT FASTA
+   - `msize`: the length of the MT genome
+   - `orihs`, `orihe`, `orils`, `orile`: start and end of the heavy and light strand origins; 0 if unknown
 
 ## Running
 
-The `MitoSAlt.pl` script takes as input the configuration file, a pair of files in fastq format (paired end sequencing) and a name specific to each run, used for the output. For each run the raw fastq files are aligned to the nuclear + mitochondrial genome, followed by extraction of the potential reads of mitochondrial origin, which are remapped on the mitochondria genome, and the results as stored in bam, bigwig and tabular format. The mapped reads in tabular format are further analyzed by the script to identify reads supporting gapped alignment on the mitochondrial genome which might represent a potential deletion and duplication. For example a default run would look like:
-
 ```bash
-perl MitoSAlt.pl <config_file> <fastq file 1> <fastq file 2> <study name>
+perl MitoSAlt.pl <config_file> <fastq file 1> <fastq file 2> <study name>   # paired end
+perl MitoSAlt_SE.pl <config_file> <fastq file> <study name>                  # single end
 ```
 
-The configuration file has a "steps" section which can be used to identify deletions/duplications from the same output file using different parameters. If a job is run with a study name "testrun", then the user gets the output files with "testrun" as prefix in `bam`, `bw`, `indel`, `log` and `tab` directories. If for the same dataset the end user wants the output at a different heteroplasmy threshold or clustering distance etc, then
+The study name is the prefix of the output files in `bam`, `bw`, `indel`, `log`, `plot` and `tab`.
 
-- edit the configuration file to introduce the new parameters under the header "SCORING AND FILTERING FEATURES"
-- change the `nu_mt`, and `o_mt` parameters changed to `no` in the configuration file.
-- back up files generated in previous runs with the tag "testrun" in `indel`, `plot` and `log` folders in a different folder
-- run `MitoSAlt.pl` pipeline again
+### Steps
 
-Here the script will use the LAST aligned output file `tab/testrun.tab.gz` generated in the previous run along with the updated parameters to generate new results.
+The `#STEPS` section of the configuration file turns the steps on (`yes`) or off (`no`):
 
-If the `enriched` step is `yes` in the configuration file, then the pipeline assumes that the reads are enriched for MtDNA and hence the `nu_mt` and `cn_mt` steps should be disabled with a `no`. In this mode BBMap `reformat` runs with a 100 GB Java heap; set the optional key `javamem = <GB>` to change it.
+| Step | Description |
+|---|---|
+| `nu_mt` | Aligns the reads to the nuclear + MT genome with HISAT2 and extracts the reads of possible MT origin |
+| `o_mt` | Remaps those reads to the MT genome alone with LAST; results in BAM, bigWig and tabular format |
+| `i_del` | Finds split reads with a gapped alignment on the MT genome, which can span a deletion or duplication, and clusters them |
+| `cn_mt` | Estimates MT DNA copy number; needs `nu_mt` and `o_mt`, and does not work on MT-enriched samples |
+
+### MT-enriched samples
+
+With `enriched = yes`, the reads are taken to be enriched for MT DNA, and `nu_mt` and `cn_mt` must be `no`. In this mode BBMap `reformat` runs with a 100 GB Java heap; set the optional key `javamem = <GB>` to change it.
+
+### New parameters for an earlier run
+
+To call deletions and duplications again with other parameters, such as the heteroplasmy threshold or the clustering distance, without aligning again:
+
+1. Back up the `indel`, `plot` and `log` files of the earlier run; they are overwritten.
+2. Change the parameters under `#SCORING AND FILTERING FEATURES`.
+3. Set `nu_mt` and `o_mt` to `no`.
+4. Run with the same study name.
+
+MitoSAlt then reuses the LAST alignments in `tab/<study name>.tab.gz`.
 
 ## Output
 
-The MitoSAlt outputs consists of bam and bigwig files (`bam`, `bw` directory) for visualization of reads coverage along with location of breakpoints in bed format and a `.breakpoint` file (`indel` directory) which catalogs the breakpoint positions as
+Every file name starts with the study name:
 
-chromosome, read name, size, start, end, fragment1 length, fragment2 length, whether paired read maps within threshold distance, distance to paired read, read mapping inverse.
+| File | Step | Description |
+|---|---|---|
+| `bam/<study name>.bam` | `o_mt` | Reads aligned to the MT genome |
+| `bw/<study name>.bw` | `o_mt` | MT read coverage |
+| `tab/<study name>.tab.gz` | `o_mt` | LAST alignments in tabular format, the input of `i_del` |
+| `indel/<study name>.count.txt` | `nu_mt` | Reads per contig in the nuclear + MT alignment (`samtools idxstats`) |
+| `indel/<study name>.cnmt.txt` | `cn_mt` | Mean MT coverage and mean coverage of random nuclear regions, for the MT copy number |
+| `indel/<study name>.bed` | `i_del` | Breakpoints of the split reads |
+| `indel/<study name>.breakpoint` | `i_del` | One split read per line |
+| `indel/<study name>.cluster` | `i_del` | Split reads grouped into events |
+| `indel/<study name>.tsv` | `i_del` | The final deletions and duplications |
+| `plot/<study name>.pdf` | `i_del` | Circular plot of the final events, coloured by heteroplasmy |
+| `log/<study name>.log`, `log/<study name>.summary.tsv` | all | See [Exit codes and run summary](#exit-codes-and-run-summary) |
 
-The last column tells whether the split read fragments are mapped in inverse orientation where the first fragment maps at a higher coordinate in the genome than the second. This is useful to identify duplications later. A tabular file clustering breakpoints representative of a given deletion or duplication (`.cluster` in `indel` directory) is also generated with the following columns
+### `.breakpoint`
 
-clusterid, read names in cluster, breakpoint starts, breakpoint ends, length fragment mapping to start position, length fragment mapping to end position, number of reads supporting breakpoint, number of wildtype reads overlapping breakpoints, estimated heteroplasmy.
+Columns: chromosome, read name, size, start, end, fragment 1 length, fragment 2 length, whether the paired read maps within `paired_distance`, distance to the paired read, inverse mapping.
 
-The output is passed to a R script `delplot.R` which filters the predicted deletions/duplications based on their estimated heteroplasmy (percentage of mutated reads among mutated and WT reads at a given breakpoint; threshold `hplimit`, also a percentage, so the default 0.01 means 0.01%) and the final filtered data in tabular format (`indel` directory, `.tsv` suffix) along with a circular plot of the predicted deletions and duplications with a color code to represent the estimated heteroplasmy. The script also identifies potential repeat sequences at the boundary of breakpoint positions.
+The last column tells whether the fragments map in inverse orientation, the first fragment at a higher coordinate than the second. This identifies duplications.
 
-The final output `.tsv` file (`indel` directory) contains the following columns
+### `.cluster`
+
+Columns: cluster ID, read names in the cluster, breakpoint starts, breakpoint ends, length of the fragment at the start, length of the fragment at the end, reads supporting the breakpoint, wild-type reads overlapping the breakpoints, estimated heteroplasmy.
+
+### `.tsv`
+
+`delplot.R` keeps the clusters whose heteroplasmy reaches `hplimit`, classifies each as a deletion or duplication, looks for repeats at its breakpoints and writes the `.tsv` and the plot. Heteroplasmy is the percentage of reads with the event among the reads with the event and the wild-type reads at its breakpoints; `hplimit` is a percentage too, so the default 0.01 means 0.01%. A header-only `.tsv` means no event passed the filters.
 
 | Column | Description |
 |---|---|
 | `sample` | Name of sample |
 | `cluster.id` | Name of cluster grouping a set of reads with gapped alignments in a single deletion/duplication |
 | `alt.reads` | Number of reads supporting breakpoints within cluster |
-| `ref.reads` | Number of wildtype reads overlapping all the breakpoints within a cluster |
+| `ref.reads` | Number of wild-type reads overlapping all the breakpoints within a cluster |
 | `heteroplasmy` | Estimated heteroplasmy, in percent |
 | `del.start.range` | Range of start positions for all the breakpoints falling within a cluster (used to plot the deletions/duplications) |
 | `del.end.range` | Range of end positions for all the breakpoints falling within a cluster (used to plot the deletions/duplications) |
@@ -160,13 +186,31 @@ The final output `.tsv` file (`indel` directory) contains the following columns
 
 ## Exit codes and run summary
 
-| Exit code | Meaning |
+| Exit code | Description |
 |---|---|
 | 0 | Finished |
 | 1 | Invalid input or configuration |
 | 2 | A pipeline step failed |
 | 3 | No MT reads or alignments left after a step (input or reference problem) |
 
-A header-only `.tsv` file means no deletions/duplications passed the filters. Each run writes its full log to `log/<study name>.log` (overwritten by the next run with the same study name) and `log/<study name>.summary.tsv` with the status and read, cluster and event counts. See [CHANGELOG.md](CHANGELOG.md) for details.
+Each run writes two files in `log/`:
+
+- `<study name>.log`: the full log, overwritten by the next run with the same study name.
+- `<study name>.summary.tsv`: one `key<TAB>value` per line. It is written as `status running` at the start and replaced when the run ends. Keys for steps that did not run are left out.
+
+| Key | Description |
+|---|---|
+| `status` | `running`, `ok` or `failed` |
+| `exit_code` | The exit code |
+| `message` | The error, for failed runs |
+| `version` | MitoSAlt version |
+| `sample` | The study name |
+| `mt_reads` | Reads on the MT contig in the nuclear + MT alignment |
+| `mt_alignments` | Alignments in the MT BAM |
+| `mt_mean_depth` | Mean coverage of the MT contig, to judge whether a run without events had enough coverage |
+| `split_reads` | Lines in `.breakpoint` |
+| `clusters` | Lines in `.cluster` |
+| `events_reported` | Rows in `.tsv` |
+| `warnings` | Perl warnings during the run |
 
 A run succeeded only if the exit code is 0 and the summary says `status ok`. A summary left at `status running` means the process was killed, e.g. by the out-of-memory killer.
