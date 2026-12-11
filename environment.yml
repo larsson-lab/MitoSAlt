@@ -1,0 +1,20 @@
+name: mitosalt
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::bbmap=39.26
+  - bioconda::bedtools=2.31.1
+  - bioconda::bioconductor-biostrings=2.70.1
+  - bioconda::hisat2=2.2.3
+  - bioconda::last=1650
+  - bioconda::sambamba=1.0.1
+  - bioconda::samtools=1.21
+  - bioconda::ucsc-bedgraphtobigwig=469
+  - bioconda::ucsc-fasize=469
+  - bioconda::ucsc-fasomerecords=469
+  - conda-forge::perl=5.32
+  - conda-forge::r-base=4.3.3
+  - conda-forge::r-plotrix=3.8_4
+  - conda-forge::r-rcolorbrewer=1.1_3
+  - conda-forge::wget=1.25.0
