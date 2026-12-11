@@ -36,6 +36,7 @@ KEEP=1 prove -v t/30-full.t
 | `22-settings.t` | How `hplimit` and `mismap_threshold` filter; `evalue_threshold` is read as `mismap_threshold` and `sizelimit` is ignored, each with a warning | bedtools; R packages as above | 5 s |
 | `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, the header-only TSV of a sample without events, and `delplot.R` arguments in the old order | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
+| `26-three-fragments.t` | Reads aligned in three pieces across position 1: breakpoints and `split_distance_threshold` | bedtools; R packages as above | 15 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
 
 `30-full.t` uses the MT genome on its own in place of nuclear + MT, so no genome index is needed.

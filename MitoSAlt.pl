@@ -800,7 +800,7 @@ sub process_hash1{
 
         #LOOK FOR SPLIT READS WITH LARGE UNMAPPED AREA
         my ($split_distance) = &get_split_distance(\@read_local_startsN,\@read_lengthsN);
-        next if $split_distance > 5;
+        next if $split_distance > $split_distance_threshold;
 
         #PRINT SPLIT READ IN BED FORMAT
         my @len = &generate_bed1($id,$read,\@read_startsN,\@read_endsN,\@read_lengthsN,\@read_scoresN,$read_strandsN[0]);

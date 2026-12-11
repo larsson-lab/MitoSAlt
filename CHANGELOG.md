@@ -14,6 +14,7 @@
 
 ### Fixed
 - A rerun with the same study name after a failed run no longer stops at `samtools merge` because `tmp_final_<study name>.bam` exists. The rerun overwrites the temporary files of the failed run and lists them in a warning.
+- `split_distance_threshold` now also applies to reads aligned in three pieces across position 1, which used a fixed 5.
 
 ## 1.1.2
 
