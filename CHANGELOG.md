@@ -16,6 +16,7 @@
 - A rerun with the same study name after a failed run no longer stops at `samtools merge` because `tmp_final_<study name>.bam` exists. The rerun overwrites the temporary files of the failed run and lists them in a warning.
 - `split_distance_threshold` now also applies to reads aligned in three pieces across position 1, which used a fixed 5.
 - Reads aligned in three pieces across position 1, where one kept piece lies inside the other, get the breakpoints of the mirrored case. Before, the breakpoints and size were computed with the formula for the opposite nesting.
+- Reads aligned in three pieces whose two pieces at position 1 are not next to each other in the read are skipped; the log and `three_piece_reads_skipped` in the run summary give their number. Before, their breakpoints depended on the read processed before them and could change from run to run.
 
 ## 1.1.2
 
