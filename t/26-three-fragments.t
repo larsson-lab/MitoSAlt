@@ -27,6 +27,8 @@ my %layouts = (
   gap8       => [[16300, 50, 0], [16519, 50, 58], [0, 50, 108]],
   # first piece inside the second: deletion 16519-16562, mirroring the case of the second inside the first
   inside     => [[16522, 40, 0], [16519, 50, 40], [0, 50, 90]],
+  # the halves are not next to each other in the read, so they are not one piece: read skipped
+  apart      => [[0, 50, 0], [3000, 50, 50], [16519, 50, 100]],
 );
 
 my @rows;
@@ -47,6 +49,7 @@ sub breakpoints {
   my $fq = "$DATA/hg002_base_R1.fq.gz";
   my ($rc, $out) = run_mitosalt($dir, 'MitoSAlt.pl', $config, $fq, $fq, 'f3');
   is $rc, 0, "split_distance_threshold $split_distance_threshold: exit 0" or diag $out;
+  unlike $out, qr/uninitialized/, "split_distance_threshold $split_distance_threshold: no uninitialized values";
   my %found;
   open my $fh, '<', "$dir/indel/f3.breakpoint" or die $!;
   while (<$fh>) {
@@ -54,16 +57,20 @@ sub breakpoints {
     (my $layout = $name) =~ s/_\d+_\d+$//;
     $found{$layout}{"$start-$end"}++;
   }
-  return {map { my $l = $_; $l => join(', ', map { "$_ ($found{$l}{$_})" } sort keys %{$found{$l}}) } keys %found};
+  return ({map { my $l = $_; $l => join(', ', map { "$_ ($found{$l}{$_})" } sort keys %{$found{$l}}) } keys %found}, $out, $dir);
 }
 
-my $found = breakpoints(5);
+my ($found, $out, $dir) = breakpoints(5);
 is $found->{real_first}, '16350-16519 (5)', 'real piece first: deletion 16350-16519';
 is $found->{real_last},  '50-300 (5)',      'real piece last: deletion 50-300';
 is $found->{gap8},       undef,             'split_distance_threshold 5: 8 unaligned bases, read dropped';
 is $found->{inside},     '16519-16562 (5)', 'first piece inside the second: deletion 16519-16562';
+is $found->{apart},      undef,             'halves apart in the read: read skipped';
+like $out, qr/5 reads aligned in three pieces skipped/, 'halves apart in the read: skipped reads in the log';
+open my $fh, '<', "$dir/log/f3.summary.tsv" or die $!;
+like do { local $/; <$fh> }, qr/^three_piece_reads_skipped\t5$/m, 'halves apart in the read: skipped reads in the summary';
 
-$found = breakpoints(10);
+($found) = breakpoints(10);
 is $found->{gap8}, '16350-16519 (5)', 'split_distance_threshold 10: 8 unaligned bases, read kept';
 
 done_testing;

@@ -18,7 +18,7 @@ if(open(my $vf,'<',"$Bin/VERSION")){
 
 #RUN SUMMARY log/<study name>.summary.tsv, WRITTEN ON SUCCESS AND ON FAILURE
 my ($summary_file,%summary);
-my @summary_keys = qw(version sample mt_reads mt_alignments mt_mean_depth split_reads clusters events_reported warnings);
+my @summary_keys = qw(version sample mt_reads mt_alignments mt_mean_depth split_reads three_piece_reads_skipped clusters events_reported warnings);
 #WRITTEN TO A TEMPORARY FILE AND RENAMED, SO A FAILED WRITE NEVER LEAVES A TRUNCATED SUMMARY; RETURNS FALSE ON FAILURE
 sub write_summary{
   my ($status,$code,$msg) = @_;
@@ -692,6 +692,7 @@ sub process_hash1{
   my $bpe = shift;
 
   my $delhash;
+  my $skipped = 0;
  
   open(BP,">$breakpointfile") or abort(2,"Cannot open $breakpointfile: $!");
   open(BED,">$bedfile") or abort(2,"Cannot open $bedfile: $!");
@@ -747,8 +748,9 @@ sub process_hash1{
           $order_count++;
         }
 
-        my $delete_count=3 if $order_count==1;
-        $delete_count=1 if $order_count==3;
+        #THE TWO PIECES AT POSITION 1 MUST BE NEXT TO EACH OTHER IN THE READ TO BE JOINED INTO ONE
+        if($order_count != 1 && $order_count != 3){$skipped++; next;}
+        my $delete_count = $order_count==1 ? 3 : 1;
         $order_count=1;
         foreach my $local_start (sort { $a <=> $b } keys %{$sort_hash}){
           delete $sort_hash->{$local_start} if($order_count==$delete_count);
@@ -826,6 +828,8 @@ sub process_hash1{
       }
     }
   }
+  $summary{three_piece_reads_skipped} = $skipped;
+  print scalar(localtime).": $skipped reads aligned in three pieces skipped: their two pieces at position 1 are not next to each other in the read\n" if $skipped;
   return $delhash;
 }
 

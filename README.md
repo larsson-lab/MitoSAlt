@@ -211,6 +211,7 @@ Each run writes two files in `log/`:
 | `mt_alignments` | Alignments in the MT BAM |
 | `mt_mean_depth` | Mean coverage of the MT contig, to judge whether a run without events had enough coverage |
 | `split_reads` | Lines in `.breakpoint` |
+| `three_piece_reads_skipped` | Reads aligned in three pieces that were skipped because their two pieces at position 1 are not next to each other in the read |
 | `clusters` | Lines in `.cluster` |
 | `events_reported` | Rows in `.tsv` |
 | `warnings` | Perl warnings during the run |
