@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use MitoSAlt, please cite the article below."
+title: "MitoSAlt"
+type: software
+authors:
+  - family-names: "Basu"
+    given-names: "Swaraj"
+  - family-names: "Xie"
+    given-names: "Xie"
+repository-code: "https://github.com/larsson-lab/MitoSAlt"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Accurate mapping of mitochondrial DNA deletions and duplications using deep sequencing"
+  authors:
+    - family-names: "Basu"
+      given-names: "Swaraj"
+    - family-names: "Xie"
+      given-names: "Xie"
+    - family-names: "Uhler"
+      given-names: "Jay P."
+    - family-names: "Hedberg-Oldfors"
+      given-names: "Carola"
+    - family-names: "Milenkovic"
+      given-names: "Dusanka"
+    - family-names: "Baris"
+      given-names: "Olivier R."
+    - family-names: "Kimoloi"
+      given-names: "Sammy"
+    - family-names: "Matic"
+      given-names: "Stanka"
+    - family-names: "Stewart"
+      given-names: "James B."
+    - family-names: "Larsson"
+      given-names: "Nils-Göran"
+    - family-names: "Wiesner"
+      given-names: "Rudolf J."
+    - family-names: "Oldfors"
+      given-names: "Anders"
+    - family-names: "Gustafsson"
+      given-names: "Claes M."
+    - family-names: "Falkenberg"
+      given-names: "Maria"
+    - family-names: "Larsson"
+      given-names: "Erik"
+  journal: "PLoS Genetics"
+  volume: 16
+  issue: 12
+  start: e1009242
+  year: 2020
+  doi: "10.1371/journal.pgen.1009242"
