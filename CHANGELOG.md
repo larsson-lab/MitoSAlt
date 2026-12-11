@@ -17,6 +17,7 @@
 - `split_distance_threshold` now also applies to reads aligned in three pieces across position 1, which used a fixed 5.
 - Reads aligned in three pieces across position 1, where one kept piece lies inside the other, get the breakpoints of the mirrored case. Before, the breakpoints and size were computed with the formula for the opposite nesting.
 - Reads aligned in three pieces whose two pieces at position 1 are not next to each other in the read are skipped; the log and `three_piece_reads_skipped` in the run summary give their number. Before, their breakpoints depended on the read processed before them and could change from run to run.
+- `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2
 
