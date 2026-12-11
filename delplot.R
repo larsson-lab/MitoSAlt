@@ -129,7 +129,7 @@ align.bp<-function(start=NULL,end=NULL,mt.fa=NULL,mat=NULL,nb=NULL){
         a<-bp.df$a[j]
         b<-bp.df$b[j]
         
-        if (nchar(a)<31|nchar(b)<31){
+        if (nchar(a)<2*nb+1|nchar(b)<2*nb+1){
             next
         }
         
@@ -141,10 +141,10 @@ align.bp<-function(start=NULL,end=NULL,mt.fa=NULL,mat=NULL,nb=NULL){
             posa<-1
             posb<-1+size-1
             
-            while(posb <= 31){
+            while(posb <= 2*nb+1){
                 if(found=='yes'){break}
                 #cat(size,posa,posb,"\n")
-                if(posa<=17 & posb>=15){
+                if(posa<=nb+2 & posb>=nb){
                     tmp<-substr(a,posa,posb)
                     tmpm<-matchPattern(tmp,b)
                     
@@ -154,13 +154,13 @@ align.bp<-function(start=NULL,end=NULL,mt.fa=NULL,mat=NULL,nb=NULL){
                     if (length(start1)>=1){
                         if(length(start1)>1){
                             for(k in 1:length(start1)){
-                                if(start1[k]<=17 & end1[k]>=15){found<-'yes'}
+                                if(start1[k]<=nb+2 & end1[k]>=nb){found<-'yes'}
                             }
                             start1<-paste(start1,collapse=",")
                             end1<-paste(end1,collapse=",")
                         }
                         
-                        else if(start1<=17 & end1>=15){
+                        else if(start1<=nb+2 & end1>=nb){
                             #cat(tmp,posa,posb,start1,end1,"\n")
                             found<-'yes'
                         }
