@@ -25,6 +25,8 @@ my %layouts = (
   real_last  => [[16519, 50, 0], [0, 50, 50], [300, 50, 100]],
   # as real_first, with 8 unaligned bases between the first two pieces
   gap8       => [[16300, 50, 0], [16519, 50, 58], [0, 50, 108]],
+  # first piece inside the second: deletion 16519-16562, mirroring the case of the second inside the first
+  inside     => [[16522, 40, 0], [16519, 50, 40], [0, 50, 90]],
 );
 
 my @rows;
@@ -59,6 +61,7 @@ my $found = breakpoints(5);
 is $found->{real_first}, '16350-16519 (5)', 'real piece first: deletion 16350-16519';
 is $found->{real_last},  '50-300 (5)',      'real piece last: deletion 50-300';
 is $found->{gap8},       undef,             'split_distance_threshold 5: 8 unaligned bases, read dropped';
+is $found->{inside},     '16519-16562 (5)', 'first piece inside the second: deletion 16519-16562';
 
 $found = breakpoints(10);
 is $found->{gap8}, '16350-16519 (5)', 'split_distance_threshold 10: 8 unaligned bases, read kept';

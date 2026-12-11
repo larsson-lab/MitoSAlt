@@ -885,8 +885,8 @@ sub get_frag_distance{
       @res = ($size,$frag1_start,$frag2_end);
     }
     elsif($frag2_start < $frag1_start && $frag1_end <= $frag2_end){
-      my $size = $msize - $frag2_end + $frag1_start;
-      @res = ($size,$frag1_start,$frag2_end);
+      my $size = $msize - $frag1_end + $frag2_start;
+      @res = ($size,$frag2_start,$frag1_end);
     }
     elsif($frag1_start <= $frag2_start && $frag1_end <= $frag2_end){
       my $size = $msize - $frag2_start + $frag1_end ;
@@ -920,8 +920,8 @@ sub get_frag_distance{
       @res = ($size,$frag1_start,$frag2_end);
     }
     elsif($frag2_start < $frag1_start && $frag1_end <= $frag2_end){
-      my $size = $msize - $frag2_end + $frag1_start;
-      @res = ($size,$frag1_start,$frag2_end);
+      my $size = $msize - $frag1_end + $frag2_start;
+      @res = ($size,$frag2_start,$frag1_end);
     }
   }
   return @res;
