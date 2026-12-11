@@ -89,6 +89,8 @@ rate those qualities give. The percentage is the share of molecules carrying the
 | `wrap` | deletion 16400-150, across position 1 | dup 151-16399 | An event containing the heavy-strand origin (OriH) is reported as a duplication of the rest of the genome |
 | `dup` | tandem duplication 2000-3000, 15% | dup 1999-2999 | Duplications |
 | `big` | deletion 5800-16000 (10.2 kb), 15% | del 5800-16000 | Larger than 10 kb but outside both origins |
+| `origin_left` | deletion 16300-16500, 20% | dup 16501-16299 | Next to position 1: reads across the deletion and position 1 align in three pieces |
+| `origin_right` | deletion 100-300, 20% | dup 301-99 | Same, on the other side of position 1 |
 
 `single_se.tab.gz` is `single` run with `MitoSAlt_SE.pl` on read 1 only.
 
@@ -113,6 +115,7 @@ When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line 
 | TODO | Where | Today |
 |---|---|---|
 | `reference reads undercounted when both breakpoints lie within one read` | `close50` in `20-idel.t` | Heteroplasmy is 26% for 20% added |
+| `heteroplasmy off for events next to position 1` | `origin_left`, `origin_right` in `20-idel.t` | Heteroplasmy is 27% and 13% for 20% added |
 
 ## Making the data again
 
