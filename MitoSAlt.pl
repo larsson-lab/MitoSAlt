@@ -1162,7 +1162,8 @@ sub build_results{
     next if $cluster_read_count < $cluster_read_count_threshold; 
 
     print "Check $clusterid\n";
-    my $clustercheck;
+    #EACH BREAKPOINT COUNTS ITS OWN REFERENCE READS: A READ SPANNING BOTH BREAKPOINTS SUPPORTS BOTH
+    my ($clustercheckS,$clustercheckE);
     $clustercount->{$clusterid}->{wt} = 0;
     $clustercount->{$clusterid}->{mt} = scalar keys %{$clusterhash->{$clusterid}};    
 
@@ -1207,12 +1208,12 @@ sub build_results{
       my $end = $crd[2];
       my $name = $crd[3];
       my $breakstart = $crd[5];
-      next if exists $clustercheck->{$name};
+      next if exists $clustercheckS->{$name};
       my $diffstart = $breakstart - $start;
       my $diffend = $end - $breakstart;
       next if $diffstart <= $breakspan || $diffend <= $breakspan;
       $clustercount->{$clusterid}->{wt1}++;
-      $clustercheck->{$name}++;
+      $clustercheckS->{$name}++;
     }
     close(IS) or abort(2,"Cannot read $intersectbed_fileS: $!");
     unlink $splitbed_fileS,$intersectbed_fileS;
@@ -1227,12 +1228,12 @@ sub build_results{
       my $end = $crd[2];
       my $name = $crd[3];
       my $breakend = $crd[5];
-      next if exists $clustercheck->{$name};
+      next if exists $clustercheckE->{$name};
       my $diffstart = $breakend - $start;
       my $diffend = $end - $breakend;
       next if $diffstart <= $breakspan || $diffend <= $breakspan;
       $clustercount->{$clusterid}->{wt2}++;
-      $clustercheck->{$name}++;
+      $clustercheckE->{$name}++;
     }
     close(IE) or abort(2,"Cannot read $intersectbed_fileE: $!");
     unlink $splitbed_fileE,$intersectbed_fileE;

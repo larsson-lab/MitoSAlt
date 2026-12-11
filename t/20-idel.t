@@ -41,9 +41,8 @@ for my $run (@runs) {
     } @$rows;
     ok $row, "$name: $e->{call} $e->{call_start}-$e->{call_end} called" or next;
 
-    local $TODO = $scenario eq 'close50' ? 'reference reads undercounted when both breakpoints lie within one read'
-                : $scenario =~ /^origin_/ ? 'heteroplasmy off for events next to position 1'
-                : undef;
+    local $TODO = 'heteroplasmy off for events next to position 1'
+      if $scenario =~ /^origin_/;
     cmp_ok abs($row->{heteroplasmy} - $e->{pct}), '<=', 6,
       "$name: heteroplasmy $row->{heteroplasmy} within 6 of $e->{pct}";
   }

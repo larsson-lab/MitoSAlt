@@ -107,15 +107,14 @@ A `TODO` check describes how MitoSAlt should behave but does not yet. It fails t
 failing the suite:
 
 ```perl
-local $TODO = 'reference reads undercounted when both breakpoints lie within one read'
-  if $scenario eq 'close50';
+local $TODO = 'heteroplasmy off for events next to position 1'
+  if $scenario =~ /^origin_/;
 ```
 
 When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line can be removed.
 
 | TODO | Where | Today |
 |---|---|---|
-| `reference reads undercounted when both breakpoints lie within one read` | `close50` in `20-idel.t` | Heteroplasmy is 26% for 20% added |
 | `heteroplasmy off for events next to position 1` | `origin_left`, `origin_right` in `20-idel.t` | Heteroplasmy is 27% and 13% for 20% added |
 
 ## Making the data again
