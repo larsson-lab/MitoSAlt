@@ -12,6 +12,9 @@
 ### Added
 - Tests run in GitHub Actions on every push and pull request.
 
+### Fixed
+- A rerun with the same study name after a failed run no longer stops at `samtools merge` because `tmp_final_<study name>.bam` exists. The rerun overwrites the temporary files of the failed run and lists them in a warning.
+
 ## 1.1.2
 
 Error handling and robustness. Results for valid input are unchanged; runs that previously finished silently with missing or incomplete results now stop with an error.

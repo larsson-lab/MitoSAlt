@@ -130,6 +130,14 @@ $SIG{__WARN__} = sub {$summary{warnings}++; print STDERR scalar(localtime).": WA
 $SIG{__DIE__} = sub {return if $^S; my $m = shift; chomp($m); abort(2,"Perl error: $m");};
 $SIG{$_} = sub {abort(2,"Terminated by SIG$_[0]");} for qw(INT TERM HUP);
 
+#TEMPORARY FILES, EXACT NAMES: A GLOB SUCH AS tmp_S1* WOULD ALSO MATCH THE FILES OF SAMPLE S10 IN THE SAME DIRECTORY
+my @tmp_sample = ((map {"tmp_$tag.$_"} qw(sam bam bam.bai fq maf bg)),(map {"tmp_${tag}$_"} qw(_nosplit.bed _bps.bed _bpe.bed _bps.cls _bpe.cls .split.start.bed .split.end.bed .intersect.start.bed .intersect.end.bed)));
+my @tmp_nu = ("tmp1_$tag.bam","tmp2_$tag.bam","tmp_final_$tag.bam");
+my @tmp_cn = ("tmp_random_$tag.bed","tmp_random_$tag.cov");
+#A FAILED RUN KEEPS ITS TEMPORARY FILES FOR DIAGNOSIS; A RERUN OVERWRITES THEM
+my @leftover = grep {-e} @tmp_sample,@tmp_nu,@tmp_cn;
+warn "Temporary files from an earlier run of $tag found, this run overwrites them: @leftover\n" if @leftover;
+
 abort(1,"Configuration file not found: $config_file") unless -f $config_file;
 abort(1,"FASTQ file".($single_end ? '' : ' 1')." not found or empty: $p1") unless -s $p1;
 abort(1,"FASTQ file 2 not found or empty: $p2") unless $single_end || -s $p2;
@@ -304,7 +312,7 @@ if($nu_mt eq 'yes' && $enriched eq 'no'){
   my $unmapped = $single_end ? 4 : 12;
   run("$samtools view -u -@ $threads -f $unmapped tmp_$tag.bam > tmp1_$tag.bam");
   run("$samtools view -u -@ $threads tmp_$tag.bam $refchr> tmp2_$tag.bam");
-  run("$samtools merge -@ $threads tmp_final_$tag.bam tmp1_$tag.bam tmp2_$tag.bam");
+  run("$samtools merge -f -@ $threads tmp_final_$tag.bam tmp1_$tag.bam tmp2_$tag.bam");
 
   #EXTRACT FASTQ
   print scalar(localtime).": Create FASTQ\n";
@@ -409,13 +417,11 @@ if($i_del eq 'yes'){
   $summary{events_reported} = count_lines($tsvfile) - 1;
 }
 
-#EXACT NAMES: A GLOB SUCH AS tmp_S1* WOULD ALSO REMOVE THE FILES OF SAMPLE S10 IN THE SAME DIRECTORY
 if($rmtmp eq 'yes'){
-  my @tmp_sample = ((map {"tmp_$tag.$_"} qw(sam bam bam.bai fq maf bg)),(map {"tmp_${tag}$_"} qw(_nosplit.bed _bps.bed _bpe.bed _bps.cls _bpe.cls .split.start.bed .split.end.bed .intersect.start.bed .intersect.end.bed)));
-  if($nu_mt eq 'yes'){unlink(@tmp_sample,"tmp1_$tag.bam","tmp2_$tag.bam","tmp_final_$tag.bam");}
+  if($nu_mt eq 'yes'){unlink(@tmp_sample,@tmp_nu);}
   if($o_mt eq 'yes' && $enriched eq 'yes'){unlink @tmp_sample;}
   if($i_del eq 'yes'){unlink @tmp_sample;}
-  if($cn_mt eq 'yes'){unlink("tmp_random_$tag.bed","tmp_random_$tag.cov");}
+  if($cn_mt eq 'yes'){unlink @tmp_cn;}
 }
 
 write_summary('ok',0) or abort(2,"Cannot write $summary_file: $!");
