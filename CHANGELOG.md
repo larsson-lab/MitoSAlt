@@ -6,6 +6,8 @@
 - Tools and R packages are installed with conda from `environment.yml` instead of by `setup.sh`. `setup.sh` now only downloads the reference genomes and builds their indexes.
 - The shipped configurations call the tools by name from `PATH` instead of from `bin/`. Existing installations made by an older `setup.sh` need their own configuration with the `bin/` paths.
 - UCSC tools 469 instead of v369.
+- Single-end reads run with `MitoSAlt.pl --single-end` (or `--se`). `MitoSAlt_SE.pl` is kept and runs `MitoSAlt.pl --single-end`, so paired and single end share one script.
+- Single-end runs keep `tmp_<study name>.bg` when `rmtmp = no`, as paired-end runs do.
 
 ### Added
 - Tests run in GitHub Actions on every push and pull request.
