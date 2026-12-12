@@ -21,6 +21,7 @@
 - Reads aligned in three pieces whose two pieces at position 1 are not next to each other in the read are skipped; the log and `three_piece_reads_skipped` in the run summary give their number. Before, their breakpoints depended on the read processed before them and could change from run to run.
 - `o_mt = yes` with `nu_mt = no` and `enriched = no` stops with exit 1: no step mapped the reads, and `i_del` used an existing `tab/<study name>.tab.gz`. The STEPS error names each broken rule.
 - Runs with only `i_del` no longer need the FASTQ files to exist.
+- When copy number estimation finds no nuclear reads, the message first advises `cn_mt = no` for input with only MT reads.
 - `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2
