@@ -22,6 +22,7 @@
 - `o_mt = yes` with `nu_mt = no` and `enriched = no` stops with exit 1: no step mapped the reads, and `i_del` used an existing `tab/<study name>.tab.gz`. The STEPS error names each broken rule.
 - Runs with only `i_del` no longer need the FASTQ files to exist.
 - When copy number estimation finds no nuclear reads, the message first advises `cn_mt = no` for input with only MT reads.
+- With `cn_mt = yes`, contigs in `gsize` that are not in `faindex` stop the run with exit 1 before mapping; `sambamba` crashed on them.
 - `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2
