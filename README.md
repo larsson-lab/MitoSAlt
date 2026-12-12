@@ -117,7 +117,7 @@ The `#STEPS` section of the configuration file turns the steps on (`yes`) or off
 | Step | Description |
 |---|---|
 | `nu_mt` | Aligns the reads to the nuclear + MT genome with HISAT2 and extracts the reads of possible MT origin |
-| `o_mt` | Remaps those reads to the MT genome alone with LAST; results in BAM, bigWig and tabular format |
+| `o_mt` | Remaps those reads to the MT genome alone with LAST; results in BAM, bigWig and tabular format. Without `nu_mt`, needs `enriched = yes` and maps the input reads directly |
 | `i_del` | Finds split reads with a gapped alignment on the MT genome, which can span a deletion or duplication, and clusters them |
 | `cn_mt` | Estimates MT DNA copy number; needs `nu_mt` and `o_mt`, and does not work on MT-enriched samples |
 
