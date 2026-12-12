@@ -298,13 +298,18 @@ for my $key (@files){
 #A WRONG CONTIG NAME (E.G. MT VS chrM) OTHERWISE GIVES EMPTY RESULTS WITHOUT ANY ERROR
 push @problems, "refchr '$refchr' is not a contig in $faindex" if $nu_mt eq 'yes' && -s $faindex && !fai_contig_length($faindex,$refchr);
 push @problems, "refchr '$refchr' is not a contig in $mtfaindex" if $o_mt eq 'yes' && -s $mtfaindex && !fai_contig_length($mtfaindex,$refchr);
-#SAMBAMBA CRASHES ON A REGION WHOSE CONTIG IS NOT IN THE BAM HEADER
-if($cn_mt eq 'yes' && -s $gsize && -s $faindex){
-  open(my $fh,'<',$faindex) or abort(1,"Cannot read $faindex: $!");
-  my %fai = map {(split /\t/)[0] => 1} <$fh>;
-  open($fh,'<',$gsize) or abort(1,"Cannot read $gsize: $!");
-  my @missing = grep {!$fai{$_}} map {(split ' ')[0]} grep {/\S/} <$fh>;
-  push @problems, "gsize: ".scalar(@missing)." contigs not in $faindex, first: @missing[0..($#missing < 4 ? $#missing : 4)]" if @missing;
+if($cn_mt eq 'yes' && -s $gsize){
+  open(my $fh,'<',$gsize) or abort(1,"Cannot read $gsize: $!");
+  my @contigs = map {(split ' ')[0]} grep {/\S/} <$fh>;
+  #RANDOM REGIONS ON MT WOULD COUNT MT READS AS NUCLEAR
+  push @problems, "gsize: lists refchr '$refchr', it must list nuclear contigs only" if grep {$_ eq $refchr} @contigs;
+  #SAMBAMBA CRASHES ON A REGION WHOSE CONTIG IS NOT IN THE BAM HEADER
+  if(-s $faindex){
+    open($fh,'<',$faindex) or abort(1,"Cannot read $faindex: $!");
+    my %fai = map {(split /\t/)[0] => 1} <$fh>;
+    my @missing = grep {!$fai{$_}} @contigs;
+    push @problems, "gsize: ".scalar(@missing)." contigs not in $faindex, first: @missing[0..($#missing < 4 ? $#missing : 4)]" if @missing;
+  }
 }
 abort(1,"Configuration check failed:\n  ".join("\n  ",@problems)) if @problems;
 

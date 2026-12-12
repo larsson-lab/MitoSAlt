@@ -23,6 +23,7 @@
 - Runs with only `i_del` no longer need the FASTQ files to exist.
 - When copy number estimation finds no nuclear reads, the message first advises `cn_mt = no` for input with only MT reads.
 - With `cn_mt = yes`, contigs in `gsize` that are not in `faindex` stop the run with exit 1 before mapping; `sambamba` crashed on them.
+- With `cn_mt = yes`, a `gsize` that lists `refchr` stops the run with exit 1: random regions on MT made MT-only input look nuclear.
 - `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2

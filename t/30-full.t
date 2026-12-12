@@ -128,4 +128,13 @@ close $fh or die $!;
 is $rc, 1, 'gsize contig not in the reference: exit 1';
 like $out, qr/gsize: 1 contigs not in .*nu\.fa\.fai, first: 1\n/, 'gsize contig not in the reference: message';
 
+# gsize must not list the MT contig
+open $fh, '>', "$cn/nuclear.size" or die $!;
+print {$fh} "chr1\t20000\nMT\t16569\n";
+close $fh or die $!;
+($rc, $out) = run_mitosalt($cn, 'MitoSAlt.pl', $cn_config,
+                           "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $rc, 1, 'gsize lists MT: exit 1';
+like $out, qr/gsize: lists refchr 'MT', it must list nuclear contigs only/, 'gsize lists MT: message';
+
 done_testing;
