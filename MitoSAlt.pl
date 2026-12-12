@@ -139,8 +139,6 @@ my @leftover = grep {-e} @tmp_sample,@tmp_nu,@tmp_cn;
 warn "Temporary files from an earlier run of $tag found, this run overwrites them: @leftover\n" if @leftover;
 
 abort(1,"Configuration file not found: $config_file") unless -f $config_file;
-abort(1,"FASTQ file".($single_end ? '' : ' 1')." not found or empty: $p1") unless -s $p1;
-abort(1,"FASTQ file 2 not found or empty: $p2") unless $single_end || -s $p2;
 
 #LOAD CONFIGURATION FILE
 open(CONFIG, "<$config_file") or abort(1,"Cannot read configuration file $config_file: $!");
@@ -255,6 +253,12 @@ push @step_errors, "no step is on, set nu_mt, o_mt or i_del to yes" if $nu_mt eq
 push @step_errors, "cn_mt = yes needs nu_mt = yes and o_mt = yes" if $cn_mt eq 'yes' && ($nu_mt eq 'no' || $o_mt eq 'no');
 push @step_errors, "i_del = yes after nu_mt needs o_mt = yes" if $i_del eq 'yes' && $o_mt eq 'no' && $nu_mt eq 'yes';
 abort(1,"Invalid STEPS combination in $config_file: ".join('; ',@step_errors)." (enriched=$enriched nu_mt=$nu_mt o_mt=$o_mt i_del=$i_del cn_mt=$cn_mt), see README") if @step_errors;
+
+#ONLY THE MAPPING STEPS READ THE FASTQ FILES
+if($nu_mt eq 'yes' || $o_mt eq 'yes'){
+  abort(1,"FASTQ file".($single_end ? '' : ' 1')." not found or empty: $p1") unless -s $p1;
+  abort(1,"FASTQ file 2 not found or empty: $p2") unless $single_end || -s $p2;
+}
 
 #CHECK TOOLS AND REFERENCE FILES NEEDED BY THE ENABLED STEPS
 my (@tools,@files,@problems);
