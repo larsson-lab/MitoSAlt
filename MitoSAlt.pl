@@ -139,8 +139,6 @@ my @leftover = grep {-e} @tmp_sample,@tmp_nu,@tmp_cn;
 warn "Temporary files from an earlier run of $tag found, this run overwrites them: @leftover\n" if @leftover;
 
 abort(1,"Configuration file not found: $config_file") unless -f $config_file;
-abort(1,"FASTQ file".($single_end ? '' : ' 1')." not found or empty: $p1") unless -s $p1;
-abort(1,"FASTQ file 2 not found or empty: $p2") unless $single_end || -s $p2;
 
 #LOAD CONFIGURATION FILE
 open(CONFIG, "<$config_file") or abort(1,"Cannot read configuration file $config_file: $!");
@@ -248,8 +246,18 @@ my $i_del = $User_Preferences->{i_del}; #IDENTIFICATION AND CLUSTERING OF DELETI
 my $cn_mt = $User_Preferences->{cn_mt}; #ESTIMATION OF MT DNA COPY NUMBER
 
 #EXIT IF THE CONFIGURATION STEPS DO NOT MATCH
-if(($nu_mt eq 'yes' && $enriched eq 'yes')||($nu_mt eq 'no' && $o_mt eq 'no' && $i_del eq 'no')||($cn_mt eq 'yes' && $nu_mt eq 'no')||($cn_mt eq 'yes' && $o_mt eq 'no')||($i_del eq 'yes' && $o_mt eq 'no' && $nu_mt eq 'yes')){
-  abort(1,"Invalid STEPS combination in $config_file (enriched=$enriched nu_mt=$nu_mt o_mt=$o_mt i_del=$i_del cn_mt=$cn_mt), see README");
+my @step_errors;
+push @step_errors, "nu_mt = yes needs enriched = no" if $nu_mt eq 'yes' && $enriched eq 'yes';
+push @step_errors, "o_mt = yes without nu_mt needs enriched = yes, otherwise no reads are mapped" if $o_mt eq 'yes' && $nu_mt eq 'no' && $enriched eq 'no';
+push @step_errors, "no step is on, set nu_mt, o_mt or i_del to yes" if $nu_mt eq 'no' && $o_mt eq 'no' && $i_del eq 'no';
+push @step_errors, "cn_mt = yes needs nu_mt = yes and o_mt = yes" if $cn_mt eq 'yes' && ($nu_mt eq 'no' || $o_mt eq 'no');
+push @step_errors, "i_del = yes after nu_mt needs o_mt = yes" if $i_del eq 'yes' && $o_mt eq 'no' && $nu_mt eq 'yes';
+abort(1,"Invalid STEPS combination in $config_file: ".join('; ',@step_errors)." (enriched=$enriched nu_mt=$nu_mt o_mt=$o_mt i_del=$i_del cn_mt=$cn_mt), see README") if @step_errors;
+
+#ONLY THE MAPPING STEPS READ THE FASTQ FILES
+if($nu_mt eq 'yes' || $o_mt eq 'yes'){
+  abort(1,"FASTQ file".($single_end ? '' : ' 1')." not found or empty: $p1") unless -s $p1;
+  abort(1,"FASTQ file 2 not found or empty: $p2") unless $single_end || -s $p2;
 }
 
 #CHECK TOOLS AND REFERENCE FILES NEEDED BY THE ENABLED STEPS
@@ -290,6 +298,19 @@ for my $key (@files){
 #A WRONG CONTIG NAME (E.G. MT VS chrM) OTHERWISE GIVES EMPTY RESULTS WITHOUT ANY ERROR
 push @problems, "refchr '$refchr' is not a contig in $faindex" if $nu_mt eq 'yes' && -s $faindex && !fai_contig_length($faindex,$refchr);
 push @problems, "refchr '$refchr' is not a contig in $mtfaindex" if $o_mt eq 'yes' && -s $mtfaindex && !fai_contig_length($mtfaindex,$refchr);
+if($cn_mt eq 'yes' && -s $gsize){
+  open(my $fh,'<',$gsize) or abort(1,"Cannot read $gsize: $!");
+  my @contigs = map {(split ' ')[0]} grep {/\S/} <$fh>;
+  #RANDOM REGIONS ON MT WOULD COUNT MT READS AS NUCLEAR
+  push @problems, "gsize: lists refchr '$refchr', it must list nuclear contigs only" if grep {$_ eq $refchr} @contigs;
+  #SAMBAMBA CRASHES ON A REGION WHOSE CONTIG IS NOT IN THE BAM HEADER
+  if(-s $faindex){
+    open($fh,'<',$faindex) or abort(1,"Cannot read $faindex: $!");
+    my %fai = map {(split /\t/)[0] => 1} <$fh>;
+    my @missing = grep {!$fai{$_}} @contigs;
+    push @problems, "gsize: ".scalar(@missing)." contigs not in $faindex, first: @missing[0..($#missing < 4 ? $#missing : 4)]" if @missing;
+  }
+}
 abort(1,"Configuration check failed:\n  ".join("\n  ",@problems)) if @problems;
 
 #MAP TO NU+MT GENOME
@@ -375,7 +396,7 @@ if($cn_mt eq 'yes' && $enriched eq 'no' && $o_mt eq 'yes' && $nu_mt eq 'yes'){
   abort(2,"$randomBed produced no regions from $gsize, check that it lists nuclear contigs and their lengths") unless -s "tmp_random_$tag.bed";
   run("$sambamba depth region -L tmp_random_$tag.bed -t $threads -o tmp_random_$tag.cov tmp_$tag.bam");
   #BEDTOOLS GROUPBY EXITS 0 ON AN EMPTY INPUT, SO CHECK FOR COVERAGE ROWS BELOW THE HEADER
-  abort(3,"No nuclear reads found in the random regions used for copy number estimation: the input may contain only MT reads (then set enriched = yes, nu_mt = no and cn_mt = no), or the contig names in $gsize do not match $faindex") unless count_lines("tmp_random_$tag.cov") > 1;
+  abort(3,"No nuclear reads found in the random regions used for copy number estimation: if the input holds only MT reads, set cn_mt = no (for MT-enriched sequencing also enriched = yes and nu_mt = no)") unless count_lines("tmp_random_$tag.cov") > 1;
   run("$groupBy -g 5 -c 8 -o mean -i tmp_random_$tag.cov >> indel/$tag.cnmt.txt");
 }
 

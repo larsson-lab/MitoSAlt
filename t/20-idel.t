@@ -12,7 +12,8 @@ my @r = qw(Biostrings plotrix RColorBrewer);
 plan skip_all => "needs bedtools and the R packages @r" unless have('bedtools') && have_r(@r);
 
 my $events = read_scenarios();
-my $fq = "$DATA/hg002_base_R1.fq.gz";
+# Without a mapping step the FASTQ files are not read, so they need not exist
+my $fq = 'none.fq.gz';
 
 # script, tab file, scenario
 my @runs = map { ['MitoSAlt.pl', $_, $_] } sort keys %$events;
