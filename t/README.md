@@ -37,6 +37,7 @@ KEEP=1 prove -v t/30-full.t
 | `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, the header-only TSV of a sample without events, and `delplot.R` arguments in the old order | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
 | `26-three-fragments.t` | Reads aligned in three pieces across position 1: breakpoints and `split_distance_threshold` | bedtools; R packages as above | 15 s |
+| `27-overlapping-mates.t` | Both mates are kept when they align at the same place | bedtools; R packages as above | 3 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
 
 `30-full.t` uses the MT genome on its own in place of nuclear + MT, so no genome index is needed.
@@ -94,6 +95,8 @@ rate those qualities give. The percentage is the share of molecules carrying the
 | `origin_right` | deletion 100-300, 20% | dup 301-99 | Same, on the other side of position 1 |
 
 `single_se.tab.gz` is `single` run with `MitoSAlt_SE.pl` on read 1 only.
+
+Simulated pairs have an insert of at least the read length plus 30 bp, so their mates never align at the same place. In the HG002 base reads, 0.3% of pairs do.
 
 ### Tolerances
 
