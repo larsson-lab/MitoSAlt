@@ -498,9 +498,10 @@ sub build_hash{
     my $strand = $elements[9];
     my $mismap = $elements[12];
     $mismap=~s/.*\=//;
-    next if exists $check_hash->{$id}->{$start.$length};
-    $check_hash->{$id}->{$start.$length}++;
     $mate = 2 if $mate > 1;
+    #SAME ALIGNMENT TWICE FOR ONE MATE; THE OTHER MATE MAY ALIGN AT THE SAME PLACE
+    next if exists $check_hash->{$id}->{"$mate:$start:$length"};
+    $check_hash->{$id}->{"$mate:$start:$length"}++;
     #print "$id\t$mate\t$start\t$end\t$strand\t$len\t$score\t$eval\n"; 
 
     #FILTER BY SCORE AND MISMAP PROBABILITY
