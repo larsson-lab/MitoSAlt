@@ -248,9 +248,13 @@ my $i_del = $User_Preferences->{i_del}; #IDENTIFICATION AND CLUSTERING OF DELETI
 my $cn_mt = $User_Preferences->{cn_mt}; #ESTIMATION OF MT DNA COPY NUMBER
 
 #EXIT IF THE CONFIGURATION STEPS DO NOT MATCH
-if(($nu_mt eq 'yes' && $enriched eq 'yes')||($nu_mt eq 'no' && $o_mt eq 'no' && $i_del eq 'no')||($cn_mt eq 'yes' && $nu_mt eq 'no')||($cn_mt eq 'yes' && $o_mt eq 'no')||($i_del eq 'yes' && $o_mt eq 'no' && $nu_mt eq 'yes')){
-  abort(1,"Invalid STEPS combination in $config_file (enriched=$enriched nu_mt=$nu_mt o_mt=$o_mt i_del=$i_del cn_mt=$cn_mt), see README");
-}
+my @step_errors;
+push @step_errors, "nu_mt = yes needs enriched = no" if $nu_mt eq 'yes' && $enriched eq 'yes';
+push @step_errors, "o_mt = yes without nu_mt needs enriched = yes, otherwise no reads are mapped" if $o_mt eq 'yes' && $nu_mt eq 'no' && $enriched eq 'no';
+push @step_errors, "no step is on, set nu_mt, o_mt or i_del to yes" if $nu_mt eq 'no' && $o_mt eq 'no' && $i_del eq 'no';
+push @step_errors, "cn_mt = yes needs nu_mt = yes and o_mt = yes" if $cn_mt eq 'yes' && ($nu_mt eq 'no' || $o_mt eq 'no');
+push @step_errors, "i_del = yes after nu_mt needs o_mt = yes" if $i_del eq 'yes' && $o_mt eq 'no' && $nu_mt eq 'yes';
+abort(1,"Invalid STEPS combination in $config_file: ".join('; ',@step_errors)." (enriched=$enriched nu_mt=$nu_mt o_mt=$o_mt i_del=$i_del cn_mt=$cn_mt), see README") if @step_errors;
 
 #CHECK TOOLS AND REFERENCE FILES NEEDED BY THE ENABLED STEPS
 my (@tools,@files,@problems);
