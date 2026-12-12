@@ -119,4 +119,13 @@ my $cn_config = write_config($cn, cn_mt => 'yes', gsize => "$cn/nuclear.size",
 is $rc, 3, 'MT reads only with cn_mt = yes: exit 3';
 like $out, qr/if the input holds only MT reads, set cn_mt = no/, 'MT reads only with cn_mt = yes: message';
 
+# gsize contig names that the reference does not have stop the run before mapping
+open $fh, '>', "$cn/nuclear.size" or die $!;
+print {$fh} "1\t20000\n";
+close $fh or die $!;
+($rc, $out) = run_mitosalt($cn, 'MitoSAlt.pl', $cn_config,
+                           "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $rc, 1, 'gsize contig not in the reference: exit 1';
+like $out, qr/gsize: 1 contigs not in .*nu\.fa\.fai, first: 1\n/, 'gsize contig not in the reference: message';
+
 done_testing;

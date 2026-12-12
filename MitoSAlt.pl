@@ -298,6 +298,14 @@ for my $key (@files){
 #A WRONG CONTIG NAME (E.G. MT VS chrM) OTHERWISE GIVES EMPTY RESULTS WITHOUT ANY ERROR
 push @problems, "refchr '$refchr' is not a contig in $faindex" if $nu_mt eq 'yes' && -s $faindex && !fai_contig_length($faindex,$refchr);
 push @problems, "refchr '$refchr' is not a contig in $mtfaindex" if $o_mt eq 'yes' && -s $mtfaindex && !fai_contig_length($mtfaindex,$refchr);
+#SAMBAMBA CRASHES ON A REGION WHOSE CONTIG IS NOT IN THE BAM HEADER
+if($cn_mt eq 'yes' && -s $gsize && -s $faindex){
+  open(my $fh,'<',$faindex) or abort(1,"Cannot read $faindex: $!");
+  my %fai = map {(split /\t/)[0] => 1} <$fh>;
+  open($fh,'<',$gsize) or abort(1,"Cannot read $gsize: $!");
+  my @missing = grep {!$fai{$_}} map {(split ' ')[0]} grep {/\S/} <$fh>;
+  push @problems, "gsize: ".scalar(@missing)." contigs not in $faindex, first: @missing[0..($#missing < 4 ? $#missing : 4)]" if @missing;
+}
 abort(1,"Configuration check failed:\n  ".join("\n  ",@problems)) if @problems;
 
 #MAP TO NU+MT GENOME
@@ -383,7 +391,7 @@ if($cn_mt eq 'yes' && $enriched eq 'no' && $o_mt eq 'yes' && $nu_mt eq 'yes'){
   abort(2,"$randomBed produced no regions from $gsize, check that it lists nuclear contigs and their lengths") unless -s "tmp_random_$tag.bed";
   run("$sambamba depth region -L tmp_random_$tag.bed -t $threads -o tmp_random_$tag.cov tmp_$tag.bam");
   #BEDTOOLS GROUPBY EXITS 0 ON AN EMPTY INPUT, SO CHECK FOR COVERAGE ROWS BELOW THE HEADER
-  abort(3,"No nuclear reads found in the random regions used for copy number estimation: if the input holds only MT reads, set cn_mt = no (for MT-enriched sequencing also enriched = yes and nu_mt = no); otherwise check that the contig names in $gsize match $faindex") unless count_lines("tmp_random_$tag.cov") > 1;
+  abort(3,"No nuclear reads found in the random regions used for copy number estimation: if the input holds only MT reads, set cn_mt = no (for MT-enriched sequencing also enriched = yes and nu_mt = no)") unless count_lines("tmp_random_$tag.cov") > 1;
   run("$groupBy -g 5 -c 8 -o mean -i tmp_random_$tag.cov >> indel/$tag.cnmt.txt");
 }
 
