@@ -71,6 +71,21 @@ is $score_rc, 0, 'score_threshold 100: exit 0' or diag $score_out;
 my ($header) = grep { /^# a=/ } read_gz("$score_work/tab/neg.tab.gz");
 like $header // '', qr/ e=100 /, 'score_threshold 100: lastal -e100';
 
+# A rerun after a failed run overwrites the temporary files the failed run left, says so in the log and removes them at the end
+my $fail_config = write_config(workdir(),
+  hsindex => "$dir/ref/mt", faindex => "$dir/ref/mt.fa.fai",
+  lastindex => "$dir/ref/mt", mtfaindex => "$dir/ref/mt.fa.fai", lastal => 'false');
+my $rerun = workdir();
+my @neg = ("$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz");
+my ($fail_rc) = run_mitosalt($rerun, 'MitoSAlt.pl', $fail_config, @neg, 'neg');
+is $fail_rc, 2, 'failed run: exit 2';
+ok -e "$rerun/tmp_final_neg.bam", 'failed run: temporary files left';
+my ($rerun_rc, $rerun_out) = run_mitosalt($rerun, 'MitoSAlt.pl', $config, @neg, 'neg');
+is $rerun_rc, 0, 'rerun: exit 0' or diag $rerun_out;
+like $rerun_out, qr/WARNING: Temporary files from an earlier run of neg found, this run overwrites them: .*tmp_final_neg\.bam/, 'rerun: warning';
+opendir my $dh, $rerun or die $!;
+is_deeply [grep { /^tmp/ } readdir $dh], [], 'rerun: temporary files removed';
+
 # Reads that match nothing: no MT reads after the first alignment, exit 3
 srand(1);
 my @random = map { join '', map { (qw(A C G T))[rand 4] } 1 .. 151 } 1 .. 400;

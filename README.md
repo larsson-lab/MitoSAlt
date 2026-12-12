@@ -67,7 +67,7 @@ Individual installation steps can be disabled with environment variables (e.g. `
 
 ## Configuration
 
-`MitoSAlt.pl` (paired end) and `MitoSAlt_SE.pl` (single end) read a configuration file with:
+`MitoSAlt.pl` reads a configuration file with:
 
 - `#TOOLS`: the tools to run. By default these are tool names, found in `PATH` when the environment is active.
 - `#DATABASES`: the reference sequences and indexes in `genome/`.
@@ -102,9 +102,11 @@ MitoSAlt can be used on the MT genome of other species, or on any circular genom
 ## Running
 
 ```bash
-perl MitoSAlt.pl <config_file> <fastq file 1> <fastq file 2> <study name>   # paired end
-perl MitoSAlt_SE.pl <config_file> <fastq file> <study name>                  # single end
+perl MitoSAlt.pl <config_file> <fastq file 1> <fastq file 2> <study name>          # paired end
+perl MitoSAlt.pl --single-end <config_file> <fastq file> <study name>               # single end
 ```
+
+`--se` is short for `--single-end`. `MitoSAlt_SE.pl` still works and runs `MitoSAlt.pl --single-end`.
 
 The study name is the prefix of the output files in `bam`, `bw`, `indel`, `log`, `plot` and `tab`.
 
@@ -209,6 +211,7 @@ Each run writes two files in `log/`:
 | `mt_alignments` | Alignments in the MT BAM |
 | `mt_mean_depth` | Mean coverage of the MT contig, to judge whether a run without events had enough coverage |
 | `split_reads` | Lines in `.breakpoint` |
+| `three_piece_reads_skipped` | Reads aligned in three pieces that were skipped because their two pieces at position 1 are not next to each other in the read |
 | `clusters` | Lines in `.cluster` |
 | `events_reported` | Rows in `.tsv` |
 | `warnings` | Perl warnings during the run |

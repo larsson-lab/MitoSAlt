@@ -6,6 +6,7 @@ use File::Path qw(make_path);
 use FindBin qw($Bin);
 use Cwd qw(getcwd);
 use Sys::Hostname qw(hostname);
+use Getopt::Long qw(GetOptions);
 
 #VERSION FILE NEXT TO THE SCRIPT; BUILDS MAY APPEND THE COMMIT AS SEMVER BUILD METADATA (E.G. 1.1.2+abc1234)
 my $VERSION = 'unknown';
@@ -17,7 +18,7 @@ if(open(my $vf,'<',"$Bin/VERSION")){
 
 #RUN SUMMARY log/<study name>.summary.tsv, WRITTEN ON SUCCESS AND ON FAILURE
 my ($summary_file,%summary);
-my @summary_keys = qw(version sample mt_reads mt_alignments mt_mean_depth split_reads clusters events_reported warnings);
+my @summary_keys = qw(version sample mt_reads mt_alignments mt_mean_depth split_reads three_piece_reads_skipped clusters events_reported warnings);
 #WRITTEN TO A TEMPORARY FILE AND RENAMED, SO A FAILED WRITE NEVER LEAVES A TRUNCATED SUMMARY; RETURNS FALSE ON FAILURE
 sub write_summary{
   my ($status,$code,$msg) = @_;
@@ -91,18 +92,20 @@ sub fai_contig_length{
   return 0;
 }
 
-if(@ARGV && $ARGV[0] eq '--version'){print "MitoSAlt $VERSION\n"; exit 0;}
-
 #INPUT
-my $config_file = $ARGV[0];
-my $p1 = $ARGV[1];
-my $p2 = $ARGV[2];
-my $tag = $ARGV[3];
+my @command = @ARGV;
+my $usage = "usage: perl $0 <config_file> <fastq file 1> <fastq file 2> <study name>\n"
+          . "   or: perl $0 --single-end <config_file> <fastq file> <study name>";
+my ($single_end,$show_version);
+GetOptions('single-end|se' => \$single_end, 'version' => \$show_version) or abort(1,"Invalid option, $usage");
+if($show_version){print "MitoSAlt $VERSION\n"; exit 0;}
+my $nargs = $single_end ? 3 : 4;
+abort(1,"Expected $nargs arguments, got ".@ARGV.($single_end || @ARGV != 3 ? '' : ' (for single-end reads add --single-end)').", $usage") unless @ARGV == $nargs;
+my ($config_file,$p1,$p2,$tag) = $single_end ? ($ARGV[0],$ARGV[1],undef,$ARGV[2]) : @ARGV;
 
-my $usage = "usage: perl $0 <config_file> <fastq file 1> <fastq file 2> <study name>";
 abort(1,"Configuration file missing, $usage") unless $config_file;
-abort(1,"Pair 1 file missing, $usage") unless $p1;
-abort(1,"Pair 2 file missing, $usage") unless $p2;
+abort(1,($single_end ? "Read file" : "Pair 1 file")." missing, $usage") unless $p1;
+abort(1,"Pair 2 file missing, $usage") unless $single_end || $p2;
 abort(1,"Study name not given, $usage") unless $tag;
 #THE STUDY NAME IS USED UNQUOTED IN SHELL COMMANDS AND FILE NAMES
 abort(1,"Study name '$tag' may only contain letters, digits, '.', '_' and '-'") unless $tag =~ /^[\w.-]+$/;
@@ -118,7 +121,7 @@ open(STDOUT,'|-','tee','-i',"log/$tag.log") or abort(1,"Cannot open log/$tag.log
 open(STDERR,'>&',\*STDOUT) or abort(1,"Cannot redirect STDERR to log: $!");
 $| = 1;
 print scalar(localtime).": MitoSAlt $VERSION\n";
-print "Command: $0 @ARGV\n";
+print "Command: $0 @command\n";
 print "Host: ".hostname()."\n";
 print "Working directory: ".getcwd()."\n";
 $SIG{__WARN__} = sub {$summary{warnings}++; print STDERR scalar(localtime).": WARNING: $_[0]";};
@@ -127,9 +130,17 @@ $SIG{__WARN__} = sub {$summary{warnings}++; print STDERR scalar(localtime).": WA
 $SIG{__DIE__} = sub {return if $^S; my $m = shift; chomp($m); abort(2,"Perl error: $m");};
 $SIG{$_} = sub {abort(2,"Terminated by SIG$_[0]");} for qw(INT TERM HUP);
 
+#TEMPORARY FILES, EXACT NAMES: A GLOB SUCH AS tmp_S1* WOULD ALSO MATCH THE FILES OF SAMPLE S10 IN THE SAME DIRECTORY
+my @tmp_sample = ((map {"tmp_$tag.$_"} qw(sam bam bam.bai fq maf bg)),(map {"tmp_${tag}$_"} qw(_nosplit.bed _bps.bed _bpe.bed _bps.cls _bpe.cls .split.start.bed .split.end.bed .intersect.start.bed .intersect.end.bed)));
+my @tmp_nu = ("tmp1_$tag.bam","tmp2_$tag.bam","tmp_final_$tag.bam");
+my @tmp_cn = ("tmp_random_$tag.bed","tmp_random_$tag.cov");
+#A FAILED RUN KEEPS ITS TEMPORARY FILES FOR DIAGNOSIS; A RERUN OVERWRITES THEM
+my @leftover = grep {-e} @tmp_sample,@tmp_nu,@tmp_cn;
+warn "Temporary files from an earlier run of $tag found, this run overwrites them: @leftover\n" if @leftover;
+
 abort(1,"Configuration file not found: $config_file") unless -f $config_file;
-abort(1,"FASTQ file 1 not found or empty: $p1") unless -s $p1;
-abort(1,"FASTQ file 2 not found or empty: $p2") unless -s $p2;
+abort(1,"FASTQ file".($single_end ? '' : ' 1')." not found or empty: $p1") unless -s $p1;
+abort(1,"FASTQ file 2 not found or empty: $p2") unless $single_end || -s $p2;
 
 #LOAD CONFIGURATION FILE
 open(CONFIG, "<$config_file") or abort(1,"Cannot read configuration file $config_file: $!");
@@ -199,7 +210,7 @@ my $MT_fasta = $User_Preferences->{MT_fasta};
 my $threads = $User_Preferences->{threads};
 #OPTIONAL: JAVA HEAP IN GB FOR BBMAP REFORMAT (ENRICHED MODE); SAME KEY AS THE NF-CORE/RAREDISEASE PATCH
 my $javamem = (defined $User_Preferences->{javamem} && $User_Preferences->{javamem} ne '') ? $User_Preferences->{javamem} : 100;
-abort(1,"Key 'javamem' in $config_file must be a whole number of GB, got '$javamem'") unless $javamem =~ /^[1-9]\d*$/;
+abort(1,"Key 'javamem' in $config_file must be a whole number of GB, got '$javamem'") unless $single_end || $javamem =~ /^[1-9]\d*$/;
 
 #MITOCHONDRIA FEATURES
 my $refchr = $User_Preferences->{refchr};
@@ -250,7 +261,7 @@ if($nu_mt eq 'yes'){
 }
 if($o_mt eq 'yes'){
   push @tools, qw(lastal lastsp mfcv samtools gcov bg2bw);
-  push @tools, 'reformat' if $enriched eq 'yes';
+  push @tools, 'reformat' if $enriched eq 'yes' && !$single_end;
   push @files, qw(mtfaindex);
   push @problems, "lastindex: no LAST index found at $lastindex" unless -s "$lastindex.prj";
 }
@@ -284,8 +295,9 @@ abort(1,"Configuration check failed:\n  ".join("\n  ",@problems)) if @problems;
 #MAP TO NU+MT GENOME
 if($nu_mt eq 'yes' && $enriched eq 'no'){
   print scalar(localtime).": Map to NU+MT genome\n";
-  if($dna eq 'yes'){run("$hisat2 -p $threads -x $hsindex --no-temp-splicesite --no-spliced-alignment --max-intronlen 5000 -1 $p1 -2 $p2 -S tmp_$tag.sam");}
-  if($dna eq 'no'){run("$hisat2 -p $threads -x $hsindex -1 $p1 -2 $p2 -S tmp_$tag.sam");}
+  my $reads = $single_end ? "-U $p1" : "-1 $p1 -2 $p2";
+  if($dna eq 'yes'){run("$hisat2 -p $threads -x $hsindex --no-temp-splicesite --no-spliced-alignment --max-intronlen 5000 $reads -S tmp_$tag.sam");}
+  if($dna eq 'no'){run("$hisat2 -p $threads -x $hsindex $reads -S tmp_$tag.sam");}
 
   #EXTRACT READS
   print scalar(localtime).": Extract reads\n";
@@ -295,10 +307,12 @@ if($nu_mt eq 'yes' && $enriched eq 'no'){
   open(my $idx,'<',"indel/$tag.count.txt") or abort(2,"Cannot open indel/$tag.count.txt: $!");
   while(<$idx>){my @f = split /\t/; $summary{mt_reads} = $f[2] if $f[0] eq $refchr;}
   close($idx) or abort(2,"Cannot read indel/$tag.count.txt: $!");
-  abort(3,"No reads mapped to $refchr in the nuclear+MT alignment, check the input FASTQ files") unless $summary{mt_reads};
-  run("$samtools view -u -@ $threads -f 12 tmp_$tag.bam > tmp1_$tag.bam"); #flag to extract unmapped reads with mate also unmapped
+  abort(3,"No reads mapped to $refchr in the nuclear+MT alignment, check the input FASTQ ".($single_end ? 'file' : 'files')) unless $summary{mt_reads};
+  #UNMAPPED READS; PAIRED: ONLY IF THE MATE IS ALSO UNMAPPED
+  my $unmapped = $single_end ? 4 : 12;
+  run("$samtools view -u -@ $threads -f $unmapped tmp_$tag.bam > tmp1_$tag.bam");
   run("$samtools view -u -@ $threads tmp_$tag.bam $refchr> tmp2_$tag.bam");
-  run("$samtools merge -@ $threads tmp_final_$tag.bam tmp1_$tag.bam tmp2_$tag.bam");
+  run("$samtools merge -f -@ $threads tmp_final_$tag.bam tmp1_$tag.bam tmp2_$tag.bam");
 
   #EXTRACT FASTQ
   print scalar(localtime).": Create FASTQ\n";
@@ -330,9 +344,14 @@ if($nu_mt eq 'yes' && $o_mt eq 'yes' && $enriched eq 'no'){
 if($nu_mt eq 'no' && $o_mt eq 'yes' && $enriched eq 'yes'){
   #REMAP ON MT GENOME
   print scalar(localtime).": Map to MT genome\n";
-  run("$reformat in=$p1 in2=$p2 out=tmp_$tag.fq overwrite=true addslash=t trimreaddescription=t spaceslash=f -Xmx${javamem}g eoom");
-  abort(3,"No reads after reformatting the input FASTQ files, tmp_$tag.fq is empty") unless -s "tmp_$tag.fq";
-  run("$lastal -Q1 -e$score_threshold -P$threads $lastindex tmp_$tag.fq|$lastsp > tmp_$tag.maf");
+  #PAIRED: MERGE MATES INTO ONE FASTQ WITH /1 AND /2 READ NAMES
+  my $fq = $p1;
+  if(!$single_end){
+    $fq = "tmp_$tag.fq";
+    run("$reformat in=$p1 in2=$p2 out=$fq overwrite=true addslash=t trimreaddescription=t spaceslash=f -Xmx${javamem}g eoom");
+    abort(3,"No reads after reformatting the input FASTQ files, $fq is empty") unless -s $fq;
+  }
+  run("$lastal -Q1 -e$score_threshold -P$threads $lastindex $fq|$lastsp > tmp_$tag.maf");
   run("$mfcv sam -d tmp_$tag.maf|$samtools view -@ $threads -bt $mtfaindex -|$samtools sort -@ $threads -o bam/$tag.bam -");
   run("$samtools index bam/$tag.bam");
   check_mt_bam();
@@ -398,13 +417,11 @@ if($i_del eq 'yes'){
   $summary{events_reported} = count_lines($tsvfile) - 1;
 }
 
-#EXACT NAMES: A GLOB SUCH AS tmp_S1* WOULD ALSO REMOVE THE FILES OF SAMPLE S10 IN THE SAME DIRECTORY
 if($rmtmp eq 'yes'){
-  my @tmp_sample = ((map {"tmp_$tag.$_"} qw(sam bam bam.bai fq maf bg)),(map {"tmp_${tag}$_"} qw(_nosplit.bed _bps.bed _bpe.bed _bps.cls _bpe.cls .split.start.bed .split.end.bed .intersect.start.bed .intersect.end.bed)));
-  if($nu_mt eq 'yes'){unlink(@tmp_sample,"tmp1_$tag.bam","tmp2_$tag.bam","tmp_final_$tag.bam");}
+  if($nu_mt eq 'yes'){unlink(@tmp_sample,@tmp_nu);}
   if($o_mt eq 'yes' && $enriched eq 'yes'){unlink @tmp_sample;}
   if($i_del eq 'yes'){unlink @tmp_sample;}
-  if($cn_mt eq 'yes'){unlink("tmp_random_$tag.bed","tmp_random_$tag.cov");}
+  if($cn_mt eq 'yes'){unlink @tmp_cn;}
 }
 
 write_summary('ok',0) or abort(2,"Cannot write $summary_file: $!");
@@ -481,9 +498,10 @@ sub build_hash{
     my $strand = $elements[9];
     my $mismap = $elements[12];
     $mismap=~s/.*\=//;
-    next if exists $check_hash->{$id}->{$start.$length};
-    $check_hash->{$id}->{$start.$length}++;
     $mate = 2 if $mate > 1;
+    #SAME ALIGNMENT TWICE FOR ONE MATE; THE OTHER MATE MAY ALIGN AT THE SAME PLACE
+    next if exists $check_hash->{$id}->{"$mate:$start:$length"};
+    $check_hash->{$id}->{"$mate:$start:$length"}++;
     #print "$id\t$mate\t$start\t$end\t$strand\t$len\t$score\t$eval\n"; 
 
     #FILTER BY SCORE AND MISMAP PROBABILITY
@@ -675,6 +693,7 @@ sub process_hash1{
   my $bpe = shift;
 
   my $delhash;
+  my $skipped = 0;
  
   open(BP,">$breakpointfile") or abort(2,"Cannot open $breakpointfile: $!");
   open(BED,">$bedfile") or abort(2,"Cannot open $bedfile: $!");
@@ -730,8 +749,9 @@ sub process_hash1{
           $order_count++;
         }
 
-        my $delete_count=3 if $order_count==1;
-        $delete_count=1 if $order_count==3;
+        #THE TWO PIECES AT POSITION 1 MUST BE NEXT TO EACH OTHER IN THE READ TO BE JOINED INTO ONE
+        if($order_count != 1 && $order_count != 3){$skipped++; next;}
+        my $delete_count = $order_count==1 ? 3 : 1;
         $order_count=1;
         foreach my $local_start (sort { $a <=> $b } keys %{$sort_hash}){
           delete $sort_hash->{$local_start} if($order_count==$delete_count);
@@ -783,7 +803,7 @@ sub process_hash1{
 
         #LOOK FOR SPLIT READS WITH LARGE UNMAPPED AREA
         my ($split_distance) = &get_split_distance(\@read_local_startsN,\@read_lengthsN);
-        next if $split_distance > 5;
+        next if $split_distance > $split_distance_threshold;
 
         #PRINT SPLIT READ IN BED FORMAT
         my @len = &generate_bed1($id,$read,\@read_startsN,\@read_endsN,\@read_lengthsN,\@read_scoresN,$read_strandsN[0]);
@@ -809,6 +829,8 @@ sub process_hash1{
       }
     }
   }
+  $summary{three_piece_reads_skipped} = $skipped;
+  print scalar(localtime).": $skipped reads aligned in three pieces skipped: their two pieces at position 1 are not next to each other in the read\n" if $skipped;
   return $delhash;
 }
 
@@ -868,8 +890,8 @@ sub get_frag_distance{
       @res = ($size,$frag1_start,$frag2_end);
     }
     elsif($frag2_start < $frag1_start && $frag1_end <= $frag2_end){
-      my $size = $msize - $frag2_end + $frag1_start;
-      @res = ($size,$frag1_start,$frag2_end);
+      my $size = $msize - $frag1_end + $frag2_start;
+      @res = ($size,$frag2_start,$frag1_end);
     }
     elsif($frag1_start <= $frag2_start && $frag1_end <= $frag2_end){
       my $size = $msize - $frag2_start + $frag1_end ;
@@ -903,8 +925,8 @@ sub get_frag_distance{
       @res = ($size,$frag1_start,$frag2_end);
     }
     elsif($frag2_start < $frag1_start && $frag1_end <= $frag2_end){
-      my $size = $msize - $frag2_end + $frag1_start;
-      @res = ($size,$frag1_start,$frag2_end);
+      my $size = $msize - $frag1_end + $frag2_start;
+      @res = ($size,$frag2_start,$frag1_end);
     }
   }
   return @res;
@@ -1141,7 +1163,8 @@ sub build_results{
     next if $cluster_read_count < $cluster_read_count_threshold; 
 
     print "Check $clusterid\n";
-    my $clustercheck;
+    #EACH BREAKPOINT COUNTS ITS OWN REFERENCE READS: A READ SPANNING BOTH BREAKPOINTS SUPPORTS BOTH
+    my ($clustercheckS,$clustercheckE);
     $clustercount->{$clusterid}->{wt} = 0;
     $clustercount->{$clusterid}->{mt} = scalar keys %{$clusterhash->{$clusterid}};    
 
@@ -1186,12 +1209,12 @@ sub build_results{
       my $end = $crd[2];
       my $name = $crd[3];
       my $breakstart = $crd[5];
-      next if exists $clustercheck->{$name};
+      next if exists $clustercheckS->{$name};
       my $diffstart = $breakstart - $start;
       my $diffend = $end - $breakstart;
       next if $diffstart <= $breakspan || $diffend <= $breakspan;
       $clustercount->{$clusterid}->{wt1}++;
-      $clustercheck->{$name}++;
+      $clustercheckS->{$name}++;
     }
     close(IS) or abort(2,"Cannot read $intersectbed_fileS: $!");
     unlink $splitbed_fileS,$intersectbed_fileS;
@@ -1206,12 +1229,12 @@ sub build_results{
       my $end = $crd[2];
       my $name = $crd[3];
       my $breakend = $crd[5];
-      next if exists $clustercheck->{$name};
+      next if exists $clustercheckE->{$name};
       my $diffstart = $breakend - $start;
       my $diffend = $end - $breakend;
       next if $diffstart <= $breakspan || $diffend <= $breakspan;
       $clustercount->{$clusterid}->{wt2}++;
-      $clustercheck->{$name}++;
+      $clustercheckE->{$name}++;
     }
     close(IE) or abort(2,"Cannot read $intersectbed_fileE: $!");
     unlink $splitbed_fileE,$intersectbed_fileE;
