@@ -98,4 +98,25 @@ my ($rc, $out) = run_mitosalt(workdir(), 'MitoSAlt.pl', $config,
 is $rc, 3, 'random reads: exit 3';
 like $out, qr/No reads mapped to MT/, 'random reads: message';
 
+# MT reads only with cn_mt = yes: a random nuclear contig without reads, exit 3
+my $cn = workdir();
+make_path("$cn/ref");
+copy("$DATA/rCRS.fa", "$cn/ref/nu.fa") or die $!;
+open my $fh, '>>', "$cn/ref/nu.fa" or die $!;
+print {$fh} ">chr1\n", (map { join('', map { (qw(A C G T))[rand 4] } 1 .. 80) . "\n" } 1 .. 250);
+close $fh or die $!;
+open $fh, '>', "$cn/nuclear.size" or die $!;
+print {$fh} "chr1\t20000\n";
+close $fh or die $!;
+for my $cmd (['samtools', 'faidx', "$cn/ref/nu.fa"], ['hisat2-build', '-q', "$cn/ref/nu.fa", "$cn/ref/nu"]) {
+  system(@$cmd) == 0 or BAIL_OUT("@$cmd failed");
+}
+my $cn_config = write_config($cn, cn_mt => 'yes', gsize => "$cn/nuclear.size",
+  hsindex => "$cn/ref/nu", faindex => "$cn/ref/nu.fa.fai",
+  lastindex => "$dir/ref/mt", mtfaindex => "$dir/ref/mt.fa.fai");
+($rc, $out) = run_mitosalt($cn, 'MitoSAlt.pl', $cn_config,
+                           "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $rc, 3, 'MT reads only with cn_mt = yes: exit 3';
+like $out, qr/if the input holds only MT reads, set cn_mt = no/, 'MT reads only with cn_mt = yes: message';
+
 done_testing;
