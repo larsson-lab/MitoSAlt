@@ -31,6 +31,7 @@ KEEP=1 prove -v t/30-full.t
 | `00-compile.t` | Both scripts compile; `--version` | Perl | 1 s |
 | `05-configs.t` | The shipped human and mouse configs name the same tools | Perl | 1 s |
 | `10-config.t` | Bad input or configuration stops with exit code 1 and a clear message | Perl | 1 s |
+| `12-data-dir.t` | Relative database paths are read from `MITOSALT_DATA` when it is set; absolute paths are used as given | Perl | 1 s |
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
 | `22-settings.t` | How `hplimit` and `mismap_threshold` filter; the old name `evalue_threshold` and the retired `sizelimit` are still accepted | bedtools; R packages as above | 5 s |

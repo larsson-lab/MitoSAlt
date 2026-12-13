@@ -119,6 +119,7 @@ print scalar(localtime).": MitoSAlt $VERSION\n";
 print "Command: $0 @ARGV\n";
 print "Host: ".hostname()."\n";
 print "Working directory: ".getcwd()."\n";
+print "MITOSALT_DATA: $ENV{MITOSALT_DATA}\n" if defined $ENV{MITOSALT_DATA} && $ENV{MITOSALT_DATA} ne q{};
 $SIG{__WARN__} = sub {$summary{warnings}++; print STDERR scalar(localtime).": WARNING: $_[0]";};
 
 #PERL ERRORS AND TERMINATION SIGNALS ARE REPORTED AS FAILED STEPS
@@ -185,6 +186,13 @@ my $groupBy = $User_Preferences->{groupBy};
 my $bg2bw = $User_Preferences->{bg2bw};
 
 #DATABASES
+#RELATIVE DATABASE PATHS ARE READ FROM $MITOSALT_DATA WHEN IT IS SET, OTHERWISE FROM THE WORKING DIRECTORY
+if(defined $ENV{MITOSALT_DATA} && $ENV{MITOSALT_DATA} ne q{}){
+  for my $key (qw(hsindex faindex lastindex mtfaindex gsize MT_fasta)){
+    my $path = $User_Preferences->{$key};
+    $User_Preferences->{$key} = "$ENV{MITOSALT_DATA}/$path" if defined $path && $path ne q{} && $path !~ m{^/};
+  }
+}
 my $hsindex = $User_Preferences->{hsindex};
 my $faindex = $User_Preferences->{faindex};
 my $lastindex = $User_Preferences->{lastindex};

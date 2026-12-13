@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Optional environment variable `MITOSALT_DATA`: relative database paths in the configuration file are read from this directory instead of the working directory. Absolute paths and runs without the variable are unchanged.
+
 ## 1.1.2
 
 Error handling and robustness. Results for valid input are unchanged; runs that previously finished silently with missing or incomplete results now stop with an error.
