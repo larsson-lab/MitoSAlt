@@ -105,10 +105,10 @@ bin/samtools/samtools faidx genome/<Nuclear + mitochondria fasta file>
 bin/samtools/samtools faidx genome/<mitochondria fasta file>
 ```
 
-Relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from the working directory. To keep the references in one place and run MitoSAlt from any directory, set the environment variable `MITOSALT_DATA` to the directory that holds `genome/`; relative database paths are then read from there, and absolute paths are used as given. The value is written to the run log.
+Relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from the working directory. From 1.1.3, the optional key `dbdir` sets the directory they are read from instead, so the references can be kept in one place and MitoSAlt run from any directory. Absolute paths are used as given. If `dbdir` is set but is not a directory, the run stops with exit code 1. The value is written to the run log. `dbdir` is not in the shipped configuration files; add it when needed:
 
-```bash
-export MITOSALT_DATA=/path/to/mitosalt   # holds genome/hg19_g1k.1.ht2, genome/human_mt_rCRS.prj, ...
+```
+dbdir = /path/to/mitosalt   #DIRECTORY THAT HOLDS genome/ (OPTIONAL, DEFAULT THE WORKING DIRECTORY)
 ```
 
 The genome size must be updated for the new organism. Further the parameters `orihs`, `orihe`, `orils` and `orile` representing the start/end of the heavy and the light strand origin need to be specified. The values can be 0 if it is not known for the organism to be used.

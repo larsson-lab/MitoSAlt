@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- Optional environment variable `MITOSALT_DATA`: relative database paths in the configuration file are read from this directory instead of the working directory. Absolute paths and runs without the variable are unchanged.
+- Optional configuration key `dbdir`: relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from this directory instead of the working directory. Absolute paths are used as given; a `dbdir` that is not a directory stops the run with exit code 1. Empty or missing keeps the current behaviour. Not in the shipped configuration files yet.
 
 ## 1.1.2
 
