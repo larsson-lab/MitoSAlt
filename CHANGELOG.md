@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Tools and R packages are installed with conda from `environment.yml` instead of by `setup.sh`. `setup.sh` now only downloads the reference genomes and builds their indexes.
+- The shipped configurations call the tools by name from `PATH` instead of from `bin/`. Existing installations made by an older `setup.sh` need their own configuration with the `bin/` paths.
+- UCSC tools 469 instead of v369.
+
+### Added
+- Tests run in GitHub Actions on every push and pull request.
+
 ## 1.1.2
 
 Error handling and robustness. Results for valid input are unchanged; runs that previously finished silently with missing or incomplete results now stop with an error.
@@ -55,3 +65,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - README: script names, the `hsindex` key, the `lastdb` path, the alignment table file name and the `.tsv` column names now match the code.
 - `config_mouse.txt` points to the current LAST paths.
 - Start and end cluster numbers that joined to the same ID no longer merge two events into one.
+
+## 1.1.1
+
+- Improved detection of split reads which span the origin of replication as well as contain a deletion/duplication.

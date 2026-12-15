@@ -1,0 +1,28 @@
+name: test
+
+on:
+  push:
+    branches: [master, devel]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+      - name: Tests
+        # A test file whose tools are missing is skipped; in CI that is a failure
+        run: |
+          set -o pipefail
+          prove t/ | tee prove.log
+          ! grep -q 'skipped:' prove.log
+      - name: setup.sh plan
+        run: ./setup.sh --dry-run

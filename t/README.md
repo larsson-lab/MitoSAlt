@@ -5,7 +5,7 @@ They use only Perl's own test tools (`Test::More`, `prove`).
 
 ## Running
 
-From the repository root:
+From the repository root, in the environment from `environment.yml` (see the main README):
 
 ```bash
 prove t/
@@ -33,7 +33,7 @@ KEEP=1 prove -v t/30-full.t
 | `10-config.t` | Bad input or configuration stops with exit code 1 and a clear message | Perl | 1 s |
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
-| `22-settings.t` | How `hplimit` and `mismap_threshold` filter; the old name `evalue_threshold` and the retired `sizelimit` are still accepted | bedtools; R packages as above | 5 s |
+| `22-settings.t` | How `hplimit` and `mismap_threshold` filter; `evalue_threshold` is read as `mismap_threshold` and `sizelimit` is ignored, each with a warning | bedtools; R packages as above | 5 s |
 | `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, the header-only TSV of a sample without events, and `delplot.R` arguments in the old order | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
@@ -42,13 +42,17 @@ KEEP=1 prove -v t/30-full.t
 
 ### In a container
 
-The Bioconda image of MitoSAlt has every tool the tests need. The MitoSAlt version in the image
-does not matter: mount the repository into it, and the tests run the scripts from the repository:
+Any image with the tools from `environment.yml` can run the tests; mount the repository into it,
+and the tests run the scripts from the repository. For example, the BioContainers image of the
+[Bioconda package](https://bioconda.github.io/recipes/mitosalt/README.html), whose page lists the
+image tags:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/repo -w /repo \
-  quay.io/biocontainers/mitosalt:1.1.1--hdfd78af_4 prove t/
+  quay.io/biocontainers/mitosalt:<tag> prove t/
 ```
+
+Its tool versions are set by the Bioconda recipe and can differ from `environment.yml`.
 
 ## Test data
 
