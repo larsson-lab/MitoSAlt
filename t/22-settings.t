@@ -1,4 +1,4 @@
-# How hplimit and mismap_threshold filter, and the retired and renamed keys, on the stored single alignments (one 20% deletion)
+# How hplimit, mismap_threshold and flank act, and the retired and renamed keys, on the stored single alignments (one 20% deletion)
 use strict;
 use warnings;
 use Test::More;
@@ -64,5 +64,14 @@ $config = write_config($dir, nu_mt => 'no', o_mt => 'no', i_del => 'yes');
 ($rc, $log) = run_mitosalt($dir, 'MitoSAlt.pl', $config, $fq, $fq, 's1');
 is $rc, 0, 'sizelimit: exit 0' or diag $log;
 like $log, qr/WARNING: Key 'sizelimit' is not used and is ignored/, 'sizelimit: warning';
+
+# flank sets the sequence shown around each breakpoint; the 13 bp repeat at the single deletion is found at any flank
+for my $flank (15, 20) {
+  my ($rc, $rows) = run_single(\@lines, flank => $flank);
+  is $rc, 0, "flank $flank: exit 0";
+  my ($row) = @$rows;
+  like $row->{seq1} // '', qr/^[ACGT]{@{[$flank + 1]}}\*[ACGT]{$flank}$/, "flank $flank: $flank bases on each side of the breakpoint";
+  is $row->{seq}, 'ACCTCCCTCACCA', "flank $flank: repeat at the breakpoints";
+}
 
 done_testing;

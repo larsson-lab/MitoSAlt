@@ -37,4 +37,19 @@ for my $script (qw(MitoSAlt.pl MitoSAlt_SE.pl)) {
   }
 }
 
+# Paired-end unless --single-end (or --se) is given; the argument count must match the mode
+my $dir = workdir();
+my $config = write_config($dir);
+for my $case (
+  ['single-end with two FASTQ files', ['--single-end', $config, $fq, $fq, 's1'], qr/Expected 3 arguments, got 4/],
+  ['paired-end with one FASTQ file',  [$config, $fq, 's1'],                       qr/Expected 4 arguments, got 3 \(for single-end reads add --single-end\)/],
+  ['unknown option',                  ['--paired', $config, $fq, $fq, 's1'],      qr/Invalid option/],
+  ['--se with a missing FASTQ file',  ['--se', $config, 'none.fq.gz', 's1'],      qr/FASTQ file not found or empty: none\.fq\.gz/],
+) {
+  my ($name, $args, $message) = @$case;
+  my ($rc, $out) = run_mitosalt($dir, 'MitoSAlt.pl', @$args);
+  is $rc, 1, "MitoSAlt.pl: $name: exit 1";
+  like $out, $message, "MitoSAlt.pl: $name: message";
+}
+
 done_testing;

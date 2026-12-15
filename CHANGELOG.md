@@ -6,9 +6,20 @@
 - Tools and R packages are installed with conda from `environment.yml` instead of by `setup.sh`. `setup.sh` now only downloads the reference genomes and builds their indexes.
 - The shipped configurations call the tools by name from `PATH` instead of from `bin/`. Existing installations made by an older `setup.sh` need their own configuration with the `bin/` paths.
 - UCSC tools 469 instead of v369.
+- Single-end reads run with `MitoSAlt.pl --single-end` (or `--se`). `MitoSAlt_SE.pl` is kept and runs `MitoSAlt.pl --single-end`, so paired and single end share one script.
+- Single-end runs keep `tmp_<study name>.bg` when `rmtmp = no`, as paired-end runs do.
 
 ### Added
 - Tests run in GitHub Actions on every push and pull request.
+
+### Fixed
+- **Changes results:** when both mates of a pair align at the same place (fragments shorter than a read), both are kept. The duplicate check ignored the mate, so mate 2 was dropped.
+- **Changes results:** reference reads are counted at each breakpoint separately. A read spanning both breakpoints of an event shorter than a read used to count only at the start, so `ref.reads` was about halved and heteroplasmy overestimated (a simulated 50 bp deletion at 20%: 26.2% before, 19.9% now).
+- A rerun with the same study name after a failed run no longer stops at `samtools merge` because `tmp_final_<study name>.bam` exists. The rerun overwrites the temporary files of the failed run and lists them in a warning.
+- `split_distance_threshold` now also applies to reads aligned in three pieces across position 1, which used a fixed 5.
+- Reads aligned in three pieces across position 1, where one kept piece lies inside the other, get the breakpoints of the mirrored case. Before, the breakpoints and size were computed with the formula for the opposite nesting.
+- Reads aligned in three pieces whose two pieces at position 1 are not next to each other in the read are skipped; the log and `three_piece_reads_skipped` in the run summary give their number. Before, their breakpoints depended on the read processed before them and could change from run to run.
+- `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2
 
