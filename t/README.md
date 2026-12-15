@@ -5,7 +5,7 @@ They use only Perl's own test tools (`Test::More`, `prove`).
 
 ## Running
 
-From the repository root:
+From the repository root, in the environment from `environment.yml` (see the main README):
 
 ```bash
 prove t/
@@ -34,22 +34,28 @@ KEEP=1 prove -v t/30-full.t
 | `12-dbdir.t` | With the optional key `dbdir`, relative database paths are read from it and absolute paths are used as given; a `dbdir` that is not a directory stops with exit code 1 | Perl | 1 s |
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
-| `22-settings.t` | How `hplimit` and `mismap_threshold` filter; the old name `evalue_threshold` and the retired `sizelimit` are still accepted | bedtools; R packages as above | 5 s |
+| `22-settings.t` | How `hplimit` and `mismap_threshold` filter; `evalue_threshold` is read as `mismap_threshold` and `sizelimit` is ignored, each with a warning | bedtools; R packages as above | 5 s |
 | `23-outputs.t` | The `sample` column, the fragment lengths in `.breakpoint`, the header-only TSV of a sample without events, and `delplot.R` arguments in the old order | bedtools; R packages as above | 4 s |
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
+| `26-three-fragments.t` | Reads aligned in three pieces across position 1: breakpoints and `split_distance_threshold` | bedtools; R packages as above | 15 s |
+| `27-overlapping-mates.t` | Both mates are kept when they align at the same place | bedtools; R packages as above | 3 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
 
 `30-full.t` uses the MT genome on its own in place of nuclear + MT, so no genome index is needed.
 
 ### In a container
 
-The Bioconda image of MitoSAlt has every tool the tests need. The MitoSAlt version in the image
-does not matter: mount the repository into it, and the tests run the scripts from the repository:
+Any image with the tools from `environment.yml` can run the tests; mount the repository into it,
+and the tests run the scripts from the repository. For example, the BioContainers image of the
+[Bioconda package](https://bioconda.github.io/recipes/mitosalt/README.html), whose page lists the
+image tags:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/repo -w /repo \
-  quay.io/biocontainers/mitosalt:1.1.1--hdfd78af_4 prove t/
+  quay.io/biocontainers/mitosalt:<tag> prove t/
 ```
+
+Its tool versions are set by the Bioconda recipe and can differ from `environment.yml`.
 
 ## Test data
 
@@ -86,8 +92,12 @@ rate those qualities give. The percentage is the share of molecules carrying the
 | `wrap` | deletion 16400-150, across position 1 | dup 151-16399 | An event containing the heavy-strand origin (OriH) is reported as a duplication of the rest of the genome |
 | `dup` | tandem duplication 2000-3000, 15% | dup 1999-2999 | Duplications |
 | `big` | deletion 5800-16000 (10.2 kb), 15% | del 5800-16000 | Larger than 10 kb but outside both origins |
+| `origin_left` | deletion 16300-16500, 20% | dup 16501-16299 | Next to position 1: reads across the deletion and position 1 align in three pieces |
+| `origin_right` | deletion 100-300, 20% | dup 301-99 | Same, on the other side of position 1 |
 
 `single_se.tab.gz` is `single` run with `MitoSAlt_SE.pl` on read 1 only.
+
+Simulated pairs have an insert of at least the read length plus 30 bp, so their mates never align at the same place. In the HG002 base reads, 0.3% of pairs do.
 
 ### Tolerances
 
@@ -101,15 +111,15 @@ A `TODO` check describes how MitoSAlt should behave but does not yet. It fails t
 failing the suite:
 
 ```perl
-local $TODO = 'reference reads undercounted when both breakpoints lie within one read'
-  if $scenario eq 'close50';
+local $TODO = 'heteroplasmy off for events next to position 1'
+  if $scenario =~ /^origin_/;
 ```
 
 When the behaviour is fixed, `prove` reports `TODO passed`, and the `TODO` line can be removed.
 
 | TODO | Where | Today |
 |---|---|---|
-| `reference reads undercounted when both breakpoints lie within one read` | `close50` in `20-idel.t` | Heteroplasmy is 26% for 20% added |
+| `heteroplasmy off for events next to position 1` | `origin_left`, `origin_right` in `20-idel.t` | Heteroplasmy is 27% and 13% for 20% added |
 
 ## Making the data again
 

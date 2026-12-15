@@ -2,8 +2,30 @@
 
 ## Unreleased
 
+### Changed
+- Tools and R packages are installed with conda from `environment.yml` instead of by `setup.sh`. `setup.sh` now only downloads the reference genomes and builds their indexes.
+- The shipped configurations call the tools by name from `PATH` instead of from `bin/`. Existing installations made by an older `setup.sh` need their own configuration with the `bin/` paths.
+- UCSC tools 469 instead of v369.
+- Single-end reads run with `MitoSAlt.pl --single-end` (or `--se`). `MitoSAlt_SE.pl` is kept and runs `MitoSAlt.pl --single-end`, so paired and single end share one script.
+- Single-end runs keep `tmp_<study name>.bg` when `rmtmp = no`, as paired-end runs do.
+
 ### Added
+- Tests run in GitHub Actions on every push and pull request.
 - Optional configuration key `dbdir`: relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from this directory instead of the working directory. Absolute paths are used as given; a `dbdir` that is not a directory stops the run with exit code 1. Empty or missing keeps the current behaviour. Not in the shipped configuration files yet.
+
+### Fixed
+- **Changes results:** when both mates of a pair align at the same place (fragments shorter than a read), both are kept. The duplicate check ignored the mate, so mate 2 was dropped.
+- **Changes results:** reference reads are counted at each breakpoint separately. A read spanning both breakpoints of an event shorter than a read used to count only at the start, so `ref.reads` was about halved and heteroplasmy overestimated (a simulated 50 bp deletion at 20%: 26.2% before, 19.9% now).
+- A rerun with the same study name after a failed run no longer stops at `samtools merge` because `tmp_final_<study name>.bam` exists. The rerun overwrites the temporary files of the failed run and lists them in a warning.
+- `split_distance_threshold` now also applies to reads aligned in three pieces across position 1, which used a fixed 5.
+- Reads aligned in three pieces across position 1, where one kept piece lies inside the other, get the breakpoints of the mirrored case. Before, the breakpoints and size were computed with the formula for the opposite nesting.
+- Reads aligned in three pieces whose two pieces at position 1 are not next to each other in the read are skipped; the log and `three_piece_reads_skipped` in the run summary give their number. Before, their breakpoints depended on the read processed before them and could change from run to run.
+- `o_mt = yes` with `nu_mt = no` and `enriched = no` stops with exit 1: no step mapped the reads, and `i_del` used an existing `tab/<study name>.tab.gz`. The STEPS error names each broken rule.
+- Runs with only `i_del` no longer need the FASTQ files to exist.
+- When copy number estimation finds no nuclear reads, the message first advises `cn_mt = no` for input with only MT reads.
+- With `cn_mt = yes`, contigs in `gsize` that are not in `faindex` stop the run with exit 1 before mapping; `sambamba` crashed on them.
+- With `cn_mt = yes`, a `gsize` that lists `refchr` stops the run with exit 1: random regions on MT made MT-only input look nuclear.
+- `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2
 
@@ -60,3 +82,7 @@ Error handling and robustness. Results for valid input are unchanged; runs that 
 - README: script names, the `hsindex` key, the `lastdb` path, the alignment table file name and the `.tsv` column names now match the code.
 - `config_mouse.txt` points to the current LAST paths.
 - Start and end cluster numbers that joined to the same ID no longer merge two events into one.
+
+## 1.1.1
+
+- Improved detection of split reads which span the origin of replication as well as contain a deletion/duplication.
