@@ -73,6 +73,12 @@ Individual installation steps can be disabled with environment variables (e.g. `
 - `#DATABASES`: the reference sequences and indexes in `genome/`.
 - The MT features, scoring and filtering parameters and steps, each explained in a comment in the file.
 
+Relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from the working directory. From 1.1.3, the optional key `dbdir` sets the directory they are read from instead, so the references can be kept in one place and MitoSAlt run from any directory. Absolute paths are used as given. If `dbdir` is set but is not a directory, the run stops with exit code 1. The value is written to the run log. `dbdir` is not in the shipped configuration files; add it when needed:
+
+```
+dbdir = /path/to/mitosalt   #DIRECTORY THAT HOLDS genome/ (OPTIONAL, DEFAULT THE WORKING DIRECTORY)
+```
+
 The version is in the `VERSION` file and is printed by `perl MitoSAlt.pl --version`.
 
 ### Supported species

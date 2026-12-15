@@ -197,6 +197,16 @@ my $groupBy = $User_Preferences->{groupBy};
 my $bg2bw = $User_Preferences->{bg2bw};
 
 #DATABASES
+#OPTIONAL dbdir: RELATIVE DATABASE PATHS ARE READ FROM IT, OTHERWISE FROM THE WORKING DIRECTORY
+my $dbdir = defined $User_Preferences->{dbdir} ? $User_Preferences->{dbdir} : q{};
+if($dbdir ne q{}){
+  abort(1,"Key 'dbdir' in $config_file is not a directory: '$dbdir'") unless -d $dbdir;
+  print "Database directory: $dbdir\n";
+  for my $key (qw(hsindex faindex lastindex mtfaindex gsize MT_fasta)){
+    my $path = $User_Preferences->{$key};
+    $User_Preferences->{$key} = "$dbdir/$path" if defined $path && $path ne q{} && $path !~ m{^/};
+  }
+}
 my $hsindex = $User_Preferences->{hsindex};
 my $faindex = $User_Preferences->{faindex};
 my $lastindex = $User_Preferences->{lastindex};

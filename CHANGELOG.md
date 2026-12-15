@@ -11,6 +11,7 @@
 
 ### Added
 - Tests run in GitHub Actions on every push and pull request.
+- Optional configuration key `dbdir`: relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from this directory instead of the working directory. Absolute paths are used as given; a `dbdir` that is not a directory stops the run with exit code 1. Empty or missing keeps the current behaviour. Not in the shipped configuration files yet.
 
 ### Fixed
 - **Changes results:** when both mates of a pair align at the same place (fragments shorter than a read), both are kept. The duplicate check ignored the mate, so mate 2 was dropped.
