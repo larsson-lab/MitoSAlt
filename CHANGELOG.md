@@ -19,6 +19,11 @@
 - `split_distance_threshold` now also applies to reads aligned in three pieces across position 1, which used a fixed 5.
 - Reads aligned in three pieces across position 1, where one kept piece lies inside the other, get the breakpoints of the mirrored case. Before, the breakpoints and size were computed with the formula for the opposite nesting.
 - Reads aligned in three pieces whose two pieces at position 1 are not next to each other in the read are skipped; the log and `three_piece_reads_skipped` in the run summary give their number. Before, their breakpoints depended on the read processed before them and could change from run to run.
+- `o_mt = yes` with `nu_mt = no` and `enriched = no` stops with exit 1: no step mapped the reads, and `i_del` used an existing `tab/<study name>.tab.gz`. The STEPS error names each broken rule.
+- Runs with only `i_del` no longer need the FASTQ files to exist.
+- When copy number estimation finds no nuclear reads, the message first advises `cn_mt = no` for input with only MT reads.
+- With `cn_mt = yes`, contigs in `gsize` that are not in `faindex` stop the run with exit 1 before mapping; `sambamba` crashed on them.
+- With `cn_mt = yes`, a `gsize` that lists `refchr` stops the run with exit 1: random regions on MT made MT-only input look nuclear.
 - `delplot.R` finds the repeat at the breakpoints (`seq` column) for any `flank`; the search window was fixed to `flank = 15`.
 
 ## 1.1.2

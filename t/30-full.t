@@ -98,4 +98,43 @@ my ($rc, $out) = run_mitosalt(workdir(), 'MitoSAlt.pl', $config,
 is $rc, 3, 'random reads: exit 3';
 like $out, qr/No reads mapped to MT/, 'random reads: message';
 
+# MT reads only with cn_mt = yes: a random nuclear contig without reads, exit 3
+my $cn = workdir();
+make_path("$cn/ref");
+copy("$DATA/rCRS.fa", "$cn/ref/nu.fa") or die $!;
+open my $fh, '>>', "$cn/ref/nu.fa" or die $!;
+print {$fh} ">chr1\n", (map { join('', map { (qw(A C G T))[rand 4] } 1 .. 80) . "\n" } 1 .. 250);
+close $fh or die $!;
+open $fh, '>', "$cn/nuclear.size" or die $!;
+print {$fh} "chr1\t20000\n";
+close $fh or die $!;
+for my $cmd (['samtools', 'faidx', "$cn/ref/nu.fa"], ['hisat2-build', '-q', "$cn/ref/nu.fa", "$cn/ref/nu"]) {
+  system(@$cmd) == 0 or BAIL_OUT("@$cmd failed");
+}
+my $cn_config = write_config($cn, cn_mt => 'yes', gsize => "$cn/nuclear.size",
+  hsindex => "$cn/ref/nu", faindex => "$cn/ref/nu.fa.fai",
+  lastindex => "$dir/ref/mt", mtfaindex => "$dir/ref/mt.fa.fai");
+($rc, $out) = run_mitosalt($cn, 'MitoSAlt.pl', $cn_config,
+                           "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $rc, 3, 'MT reads only with cn_mt = yes: exit 3';
+like $out, qr/if the input holds only MT reads, set cn_mt = no/, 'MT reads only with cn_mt = yes: message';
+
+# gsize contig names that the reference does not have stop the run before mapping
+open $fh, '>', "$cn/nuclear.size" or die $!;
+print {$fh} "1\t20000\n";
+close $fh or die $!;
+($rc, $out) = run_mitosalt($cn, 'MitoSAlt.pl', $cn_config,
+                           "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $rc, 1, 'gsize contig not in the reference: exit 1';
+like $out, qr/gsize: 1 contigs not in .*nu\.fa\.fai, first: 1\n/, 'gsize contig not in the reference: message';
+
+# gsize must not list the MT contig
+open $fh, '>', "$cn/nuclear.size" or die $!;
+print {$fh} "chr1\t20000\nMT\t16569\n";
+close $fh or die $!;
+($rc, $out) = run_mitosalt($cn, 'MitoSAlt.pl', $cn_config,
+                           "$dir/reads/neg_R1.fq.gz", "$dir/reads/neg_R2.fq.gz", 'neg');
+is $rc, 1, 'gsize lists MT: exit 1';
+like $out, qr/gsize: lists refchr 'MT', it must list nuclear contigs only/, 'gsize lists MT: message';
+
 done_testing;
