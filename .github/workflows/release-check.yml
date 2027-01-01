@@ -1,0 +1,16 @@
+name: release-check
+
+on:
+  push:
+    tags: ['v*', '!v*-rc.*']
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: VERSION and CHANGELOG.md match the tag
+        run: .github/check-release.sh "$GITHUB_REF_NAME"
