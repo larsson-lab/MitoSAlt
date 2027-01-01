@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.3
+
 ### Changed
 - Tools and R packages are installed with conda from `environment.yml` instead of by `setup.sh`. `setup.sh` now only downloads the reference genomes and builds their indexes.
 - The shipped configurations call the tools by name from `PATH` instead of from `bin/`. Existing installations made by an older `setup.sh` need their own configuration with the `bin/` paths.
