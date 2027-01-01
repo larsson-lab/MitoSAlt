@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+- `setup.sh` downloads the human genome from the 1000 Genomes site instead of Dropbox; the sequence is the same.
+
+### Added
+- `setup.sh` installs any genome with `--fasta`, `--mt` and `--name`. `--preset hg19_g1k|mm10` is the same as `--species human|mouse`.
+- `--dbdir` for `MitoSAlt.pl` (overrides the configuration key) and `setup.sh`.
+
 ## 1.1.3
 
 ### Changed

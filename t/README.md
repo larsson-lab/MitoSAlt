@@ -30,8 +30,9 @@ KEEP=1 prove -v t/30-full.t
 |---|---|---|---|
 | `00-compile.t` | Both scripts compile; `--version` | Perl | 1 s |
 | `05-configs.t` | The shipped human and mouse configs name the same tools | Perl | 1 s |
+| `06-setup.t` | `setup.sh` options: steps chosen by options, environment and `--interactive`; file names as in the shipped configs; wrong options stop with exit code 1 | Perl | 1 s |
 | `10-config.t` | Bad input or configuration stops with exit code 1 and a clear message | Perl | 1 s |
-| `12-dbdir.t` | With the optional key `dbdir`, relative database paths are read from it and absolute paths are used as given; a `dbdir` that is not a directory stops with exit code 1 | Perl | 1 s |
+| `12-dbdir.t` | With the optional key `dbdir` or option `--dbdir`, relative database paths are read from it and absolute paths are used as given; a `dbdir` that is not a directory stops with exit code 1 | Perl | 1 s |
 | `15-exit-codes.t` | A failed step stops with exit code 2; input without usable MT alignments with exit code 3 | bedtools, Rscript | 2 s |
 | `20-idel.t` | Deletion calling from stored LAST alignments, for every scenario below | bedtools; R with Biostrings, plotrix, RColorBrewer | 20 s |
 | `22-settings.t` | How `hplimit` and `mismap_threshold` filter; `evalue_threshold` is read as `mismap_threshold` and `sizelimit` is ignored, each with a warning | bedtools; R packages as above | 5 s |
@@ -39,6 +40,7 @@ KEEP=1 prove -v t/30-full.t
 | `25-cluster-ids.t` | Two events whose cluster numbers join to the same ID stay separate | bedtools; R packages as above | 3 s |
 | `26-three-fragments.t` | Reads aligned in three pieces across position 1: breakpoints and `split_distance_threshold` | bedtools; R packages as above | 15 s |
 | `27-overlapping-mates.t` | Both mates are kept when they align at the same place | bedtools; R packages as above | 3 s |
+| `31-setup-genome.t` | `setup.sh` installs a small genome: files, printed configuration, symlink, gzip with trailing data, wrong MT contig | samtools, faSize, faSomeRecords, lastdb, hisat2-build | 5 s |
 | `30-full.t` | Full run from FASTQ (`nu_mt`, `o_mt`, `i_del`), paired and single end; exit code 3 for reads that match nothing | all MitoSAlt tools and R packages, plus `hisat2-build` and `lastdb` | 15 s |
 
 `30-full.t` uses the MT genome on its own in place of nuclear + MT, so no genome index is needed.

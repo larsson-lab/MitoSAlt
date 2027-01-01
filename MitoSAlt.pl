@@ -95,9 +95,10 @@ sub fai_contig_length{
 #INPUT
 my @command = @ARGV;
 my $usage = "usage: perl $0 <config_file> <fastq file 1> <fastq file 2> <study name>\n"
-          . "   or: perl $0 --single-end <config_file> <fastq file> <study name>";
-my ($single_end,$show_version);
-GetOptions('single-end|se' => \$single_end, 'version' => \$show_version) or abort(1,"Invalid option, $usage");
+          . "   or: perl $0 --single-end <config_file> <fastq file> <study name>\n"
+          . "option: --dbdir <directory> for relative database paths, instead of the key dbdir";
+my ($single_end,$show_version,$dbdir_option);
+GetOptions('single-end|se' => \$single_end, 'version' => \$show_version, 'dbdir=s' => \$dbdir_option) or abort(1,"Invalid option, $usage");
 if($show_version){print "MitoSAlt $VERSION\n"; exit 0;}
 my $nargs = $single_end ? 3 : 4;
 abort(1,"Expected $nargs arguments, got ".@ARGV.($single_end || @ARGV != 3 ? '' : ' (for single-end reads add --single-end)').", $usage") unless @ARGV == $nargs;
@@ -197,7 +198,9 @@ my $groupBy = $User_Preferences->{groupBy};
 my $bg2bw = $User_Preferences->{bg2bw};
 
 #DATABASES
-#OPTIONAL dbdir: RELATIVE DATABASE PATHS ARE READ FROM IT, OTHERWISE FROM THE WORKING DIRECTORY
+#OPTIONAL dbdir: RELATIVE DATABASE PATHS ARE READ FROM IT, OTHERWISE FROM THE WORKING DIRECTORY; --dbdir OVERRIDES THE KEY
+abort(1,"--dbdir is not a directory: '$dbdir_option'") if defined $dbdir_option && !-d $dbdir_option;
+$User_Preferences->{dbdir} = $dbdir_option if defined $dbdir_option;
 my $dbdir = defined $User_Preferences->{dbdir} ? $User_Preferences->{dbdir} : q{};
 if($dbdir ne q{}){
   abort(1,"Key 'dbdir' in $config_file is not a directory: '$dbdir'") unless -d $dbdir;

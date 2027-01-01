@@ -57,13 +57,15 @@ The installer is non-interactive by default and installs both reference genomes 
 ./setup.sh --dry-run                 # inspect the plan without installing
 ./setup.sh --threads 8 --species human
 ./setup.sh --species mouse
+./setup.sh --fasta genome.fa.gz --mt chrM --name hg38   # any nuclear + MT genome, path or URL
+./setup.sh --species human --dbdir /data/mitosalt       # write to /data/mitosalt/genome
 ./setup.sh --skip HINDEX --skip MINDEX
 THREADS=4 ./setup.sh
 ./setup.sh --interactive             # Enter accepts each displayed default
 ./setup.sh --help
 ```
 
-Individual installation steps can be disabled with environment variables (e.g. `HINDEX=no`) or `--skip STEP`. Skipped prerequisites must already be in `genome/`. The setup thread count does not change the runtime configuration files. Setup logs are appended to `log/setup.log`.
+Individual installation steps can be disabled with environment variables (e.g. `HINDEX=no`) or `--skip STEP`. Skipped prerequisites must already be in `genome/`. The setup thread count does not change the runtime configuration files. Setup logs are appended to `log/setup.log`. At the end of the index step `setup.sh` prints the configuration lines for the genome. `--preset hg19_g1k|mm10` is the same as `--species human|mouse`.
 
 ## Configuration
 
@@ -73,7 +75,7 @@ Individual installation steps can be disabled with environment variables (e.g. `
 - `#DATABASES`: the reference sequences and indexes in `genome/`.
 - The MT features, scoring and filtering parameters and steps, each explained in a comment in the file.
 
-Relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from the working directory. From 1.1.3, the optional key `dbdir` sets the directory they are read from instead, so the references can be kept in one place and MitoSAlt run from any directory. Absolute paths are used as given. If `dbdir` is set but is not a directory, the run stops with exit code 1. The value is written to the run log. `dbdir` is not in the shipped configuration files; add it when needed:
+Relative database paths (`hsindex`, `faindex`, `lastindex`, `mtfaindex`, `gsize`, `MT_fasta`) are read from the working directory. From 1.1.3, the optional key `dbdir` sets the directory they are read from instead, so the references can be kept in one place and MitoSAlt run from any directory. Absolute paths are used as given. If `dbdir` is set but is not a directory, the run stops with exit code 1. The value is written to the run log. The option `--dbdir <directory>` of `MitoSAlt.pl` overrides the key. `dbdir` is not in the shipped configuration files; add it when needed:
 
 ```
 dbdir = /path/to/mitosalt   #DIRECTORY THAT HOLDS genome/ (OPTIONAL, DEFAULT THE WORKING DIRECTORY)
@@ -89,18 +91,8 @@ The version is in the `VERSION` file and is printed by `perl MitoSAlt.pl --versi
 
 MitoSAlt can be used on the MT genome of other species, or on any circular genome. Start from a copy of a shipped configuration file:
 
-1. Put two FASTA files in `genome/`: the nuclear + MT genome, and the MT genome alone.
-2. Build the indexes:
-
-   ```bash
-   hisat2-build -p <threads> genome/<nuclear+MT>.fasta genome/<tag>   # hsindex
-   samtools faidx genome/<nuclear+MT>.fasta                           # faindex
-   lastdb -uNEAR genome/<MT tag> genome/<MT>.fasta                    # lastindex
-   samtools faidx genome/<MT>.fasta                                   # mtfaindex
-   ```
-
-3. Write the `gsize` file: the nuclear contigs and their lengths, one per line, without the MT contig, e.g. from `faSize -detailed genome/<nuclear+MT>.fasta`.
-4. In the configuration file, set the `#DATABASES` entries (and `MT_fasta`) to these files, and the MT features:
+1. Install the genome with `setup.sh --fasta <nuclear+MT FASTA> --mt <MT contig> --name <name>`.
+2. Copy the configuration lines it prints to the configuration file, and set the MT features:
    - `refchr`: the name of the MT contig in the nuclear + MT FASTA
    - `msize`: the length of the MT genome
    - `orihs`, `orihe`, `orils`, `orile`: start and end of the heavy and light strand origins; 0 if unknown
